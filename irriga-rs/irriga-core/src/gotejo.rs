@@ -5,10 +5,17 @@
 //! com o cubo da rotação. Cada setor tem a vazão que a bomba dá numa rotação baixa; vira-se 1–2 registros
 //! por dia. Tudo que não tiver fonte é [ESTIMATIVA] e vem do config.yaml (catalogo_gotejo, custos,
 //! precos_baixa_pressao).
+use std::ops::Range;
+
 use serde::{Deserialize, Serialize};
 
+use crate::config::Config;
 use crate::geo::{Poligono, Pt};
-use crate::materiais::Materiais;
+use crate::hidraulica::{
+    consumo_l_h, hazen_williams_j, perdas_succao, ponto_operacao_curva, potencia_eixo_kw,
+    rotacao_para,
+};
+use crate::materiais::{Item, Materiais};
 use crate::Dados;
 
 /// Emissor linear: fita gotejadora ou mangueira microperfurada. q = q_nom·(P/P_nom)^x por metro.
@@ -33,8 +40,11 @@ pub struct EmissorLinear {
 
 impl EmissorLinear {
     /// Vazão por metro (L/h/m) na pressão P: q_nom·(P/P_nom)^x (P ≤ 0 → 0).
-    pub fn vazao_na_pressao(&self, _p_mca: f64) -> f64 {
-        todo!("Codex G")
+    pub fn vazao_na_pressao(&self, p_mca: f64) -> f64 {
+        if p_mca <= 0.0 {
+            return 0.0;
+        }
+        self.vazao_l_h_m * (p_mca / self.pressao_nominal_mca).powf(self.expoente_x)
     }
 }
 
@@ -63,7 +73,12 @@ impl OpcoesGotejo {
     pub fn padrao(d: &Dados) -> Self {
         let custos = d.cfg.custos.clone().unwrap_or_default();
         OpcoesGotejo {
-            emissor: d.cfg.catalogo_gotejo.first().cloned().expect("config sem catalogo_gotejo"),
+            emissor: d
+                .cfg
+                .catalogo_gotejo
+                .first()
+                .cloned()
+                .expect("config sem catalogo_gotejo"),
             espacamento_linhas_m: 1.6,
             azimute_graus: None,
             d_principal_mm: d.cfg.d_int("50"),
@@ -87,26 +102,99 @@ pub struct LinhaGotejo {
 /// Linhas nos offsets k·esp + esp/2 (a 1ª linha fica a meio espaçamento da borda). Polígono côncavo:
 /// uma reta pode gerar vários trechos (pares de interseções ordenadas). Trechos < 1 m são descartados.
 /// Ordem: por offset crescente, e dentro do mesmo offset ao longo da direção.
-pub fn tracar_linhas(_lavoura: &Poligono, _espacamento_m: f64, _azimute_graus: f64) -> Vec<LinhaGotejo> {
-    todo!("Codex G")
+pub fn tracar_linhas(
+    lavoura: &Poligono,
+    espacamento_m: f64,
+    azimute_graus: f64,
+) -> Vec<LinhaGotejo> {
+    if lavoura.0.len() < 3
+        || !espacamento_m.is_finite()
+        || espacamento_m <= 0.0
+        || !azimute_graus.is_finite()
+        || !lavoura.0.iter().flatten().all(|c| c.is_finite())
+    {
+        return Vec::new();
+    }
+
+    // Projeta em coordenadas locais para preservar a precisão com coordenadas UTM.
+    let [x0, y0] = lavoura.0[0];
+    let (sen, cos) = azimute_graus.to_radians().sin_cos();
+    let vertices: Vec<_> = lavoura
+        .0
+        .iter()
+        .map(|&[x, y]| {
+            let (dx, dy) = (x - x0, y - y0);
+            [dx * cos + dy * sen, dy * cos - dx * sen]
+        })
+        .collect();
+    let (min, max) = vertices.iter().fold(
+        (f64::INFINITY, f64::NEG_INFINITY),
+        |(min, max), &[_u, v]| (min.min(v), max.max(v)),
+    );
+    let para_utm = |u: f64, v: f64| [x0 + u * cos - v * sen, y0 + u * sen + v * cos];
+    let arestas = vertices.iter().zip(vertices.iter().cycle().skip(1));
+    let mut linhas = Vec::new();
+    let mut cruzamentos = Vec::new();
+
+    for k in 0_usize.. {
+        let offset = min + (k as f64 + 0.5) * espacamento_m;
+        if offset >= max {
+            break;
+        }
+        cruzamentos.clear();
+        for (&[u1, v1], &[u2, v2]) in arestas.clone() {
+            // Aresta semiaberta: um vértice de passagem conta uma vez.
+            if (v1 > offset) != (v2 > offset) {
+                let t = (offset - v1) / (v2 - v1);
+                cruzamentos.push(u1 + t * (u2 - u1));
+            }
+        }
+        cruzamentos.sort_by(f64::total_cmp);
+        for &[a, b] in cruzamentos.as_chunks::<2>().0 {
+            let comprimento_m = b - a;
+            if comprimento_m >= 1.0 {
+                linhas.push(LinhaGotejo {
+                    a: para_utm(a, offset),
+                    b: para_utm(b, offset),
+                    comprimento_m,
+                });
+            }
+        }
+    }
+    linhas
 }
 
 /// Azimute (0..180, passo 5°) que minimiza o NÚMERO de trechos e, no empate, o comprimento total.
-pub fn melhor_azimute(_lavoura: &Poligono, _espacamento_m: f64) -> f64 {
-    todo!("Codex G")
+pub fn melhor_azimute(lavoura: &Poligono, espacamento_m: f64) -> f64 {
+    (0..180)
+        .step_by(5)
+        .map(|graus| {
+            let linhas = tracar_linhas(lavoura, espacamento_m, f64::from(graus));
+            let comprimento: f64 = linhas.iter().map(|l| l.comprimento_m).sum();
+            (graus, linhas.len(), comprimento)
+        })
+        .min_by(|a, b| a.1.cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)))
+        .map_or(0.0, |(graus, _, _)| f64::from(graus))
 }
 
 /// Fator de Christiansen F para N saídas igualmente espaçadas, 1ª saída a um espaçamento do início:
 /// F = 1/(m+1) + 1/(2N) + √(m−1)/(6N²), m = 1,852. N ≥ 1.
-pub fn fator_christiansen(_n_saidas: usize) -> f64 {
-    todo!("Codex G")
+pub fn fator_christiansen(n_saidas: usize) -> f64 {
+    // Christiansen (1942): redução de perda em tubulação com múltiplas saídas.
+    let n = n_saidas.max(1) as f64;
+    let m = 1.852_f64;
+    1.0 / (m + 1.0) + 1.0 / (2.0 * n) + (m - 1.0).sqrt() / (6.0 * n * n)
 }
 
 /// Perda de carga (mca) numa linha lateral de comprimento L com vazão distribuída q (L/h/m), entrada numa
 /// ponta: Hazen-Williams com a vazão de entrada (q·L) × F(N), N = L/0,2 (saídas a cada 20 cm, mín. 1).
 /// C = 140 (PE/PVC liso).
-pub fn perda_lateral_mca(_comprimento_m: f64, _d_int_mm: f64, _vazao_l_h_m: f64) -> f64 {
-    todo!("Codex G")
+pub fn perda_lateral_mca(comprimento_m: f64, d_int_mm: f64, vazao_l_h_m: f64) -> f64 {
+    let n_saidas = (comprimento_m / 0.2).round() as usize;
+    let vazao_entrada_m3h = vazao_l_h_m * comprimento_m / 1000.0;
+    hazen_williams_j(vazao_entrada_m3h, d_int_mm, 140.0)
+        * comprimento_m
+        * fator_christiansen(n_saidas)
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -124,8 +212,98 @@ pub struct Setor {
 /// equilibra depois: n = nº de setores do guloso, e redistribui para que os setores tenham comprimentos o mais
 /// iguais possível (sem quebrar a ordem). Uma linha sozinha acima do máximo vira um setor só dela.
 /// area_m2 = comprimento × espaçamento.
-pub fn setorizar(_linhas: &[LinhaGotejo], _vazao_por_m_m3h: f64, _vazao_max_m3h: f64, _espacamento_m: f64) -> Vec<Setor> {
-    todo!("Codex G")
+pub fn setorizar(
+    linhas: &[LinhaGotejo],
+    vazao_por_m_m3h: f64,
+    vazao_max_m3h: f64,
+    espacamento_m: f64,
+) -> Vec<Setor> {
+    let n = linhas.len();
+    if n == 0 {
+        return Vec::new();
+    }
+
+    let mut acumulado = vec![0.0; n + 1];
+    for (i, linha) in linhas.iter().enumerate() {
+        acumulado[i + 1] = acumulado[i] + linha.comprimento_m;
+    }
+    let comprimento = |inicio, fim| acumulado[fim] - acumulado[inicio];
+    let cabe = |inicio, fim| {
+        fim == inicio + 1 || comprimento(inicio, fim) * vazao_por_m_m3h <= vazao_max_m3h
+    };
+
+    let mut faixas = Vec::new();
+    let mut inicio = 0;
+    for fim in 1..=n {
+        if !cabe(inicio, fim) {
+            faixas.push(inicio..fim - 1);
+            inicio = fim - 1;
+        }
+    }
+    faixas.push(inicio..n);
+
+    if (2..n).contains(&faixas.len()) {
+        faixas = equilibrar_setores(n, faixas.len(), comprimento, cabe);
+    }
+
+    faixas
+        .into_iter()
+        .map(|faixa| {
+            let comprimento_m = comprimento(faixa.start, faixa.end);
+            let [x, y] = linhas[faixa.clone()]
+                .iter()
+                .fold([0.0, 0.0], |[x, y], linha| [x + linha.a[0], y + linha.a[1]]);
+            let n_linhas = faixa.len() as f64;
+            Setor {
+                comprimento_m,
+                vazao_m3h: comprimento_m * vazao_por_m_m3h,
+                entrada: [x / n_linhas, y / n_linhas],
+                area_m2: comprimento_m * espacamento_m,
+                linhas: faixa.collect(),
+            }
+        })
+        .collect()
+}
+
+fn equilibrar_setores(
+    n_linhas: usize,
+    n_setores: usize,
+    comprimento: impl Fn(usize, usize) -> f64,
+    cabe: impl Fn(usize, usize) -> bool,
+) -> Vec<Range<usize>> {
+    // Com a contagem gulosa fixa, minimiza a soma dos desvios quadráticos da média.
+    let alvo = comprimento(0, n_linhas) / n_setores as f64;
+    let mut custos = vec![f64::INFINITY; n_linhas + 1];
+    custos[0] = 0.0;
+    let mut cortes = Vec::with_capacity(n_setores);
+    for k in 1..=n_setores {
+        let mut novos_custos = vec![f64::INFINITY; n_linhas + 1];
+        let mut ultimos_cortes = vec![0; n_linhas + 1];
+        for fim in k..=n_linhas - (n_setores - k) {
+            for inicio in (k - 1..fim).rev() {
+                if !cabe(inicio, fim) {
+                    break;
+                }
+                let custo = custos[inicio] + (comprimento(inicio, fim) - alvo).powi(2);
+                if custo < novos_custos[fim] {
+                    novos_custos[fim] = custo;
+                    ultimos_cortes[fim] = inicio;
+                }
+            }
+        }
+        custos = novos_custos;
+        cortes.push(ultimos_cortes);
+    }
+
+    let mut faixas = Vec::with_capacity(n_setores);
+    let mut fim = n_linhas;
+    for cortes in cortes.iter().rev() {
+        let inicio = cortes[fim];
+        faixas.push(inicio..fim);
+        fim = inicio;
+    }
+    faixas.reverse();
+    faixas
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -167,7 +345,8 @@ pub struct ResultadoGotejo {
 }
 
 /// Projeto completo de gotejo para a lavoura, com a bomba em `bomba` (margem do córrego):
-/// 1. linhas (azimute de `op` ou `melhor_azimute`); 2. vazão máxima por setor = maior Q que a bomba dá com
+/// 1. linhas (azimute de `op` ou `melhor_azimute`), subdivididas se a perda lateral exigir;
+/// 2. vazão máxima por setor = maior Q que a bomba dá com
 ///    rotação ≤ op.rotacao_max vencendo o pior setor (iterar: começar com Q da curva em rotacao_max na altura
 ///    estimada e reduzir 5 % até todos os setores ficarem com rotação ≤ rotacao_max; mínimo 1 linha/setor);
 /// 3. hidráulica por setor: principal = distância bomba→entrada × folga_desenho em `d_principal_mm`;
@@ -180,7 +359,355 @@ pub struct ResultadoGotejo {
 ///    fita em rolos de 2000 m (sobra de rolo conta); conector por linha; filtro de disco; tê+registro por setor;
 ///    cano principal 50 mm além dos `movel.cano_50_existente_m` (barras de 6 m, árvore bomba→entradas como na
 ///    rede dos canhões: soma das distâncias da MST × folga); válvula de pé; manômetro.
-/// Erros: catálogo vazio, polígono sem linhas, bomba incapaz mesmo com 1 linha por setor.
-pub fn projetar(_d: &Dados, _bomba: Pt, _op: &OpcoesGotejo) -> Result<ResultadoGotejo, String> {
-    todo!("Codex G")
+///
+/// Erros incluem catálogo vazio, polígono sem linhas e bomba incapaz mesmo com 1 linha por setor.
+pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGotejo, String> {
+    let cfg = &d.cfg;
+    if cfg.catalogo_gotejo.is_empty() {
+        return Err("Catálogo de gotejo vazio".into());
+    }
+    let e = &op.emissor;
+    if [
+        e.vazao_l_h_m,
+        e.pressao_nominal_mca,
+        e.d_int_mm,
+        e.vida_safras,
+        e.eficiencia,
+        op.d_principal_mm,
+    ]
+    .iter()
+    .any(|&v| !v.is_finite() || v <= 0.0)
+        || !e.expoente_x.is_finite()
+        || !(0.0..=1.0).contains(&op.rotacao_max)
+        || op.rotacao_max == 0.0
+    {
+        return Err("Parâmetros hidráulicos ou de vida útil inválidos para o gotejo".into());
+    }
+    if !e.pressao_min_mca.is_finite()
+        || !e.pressao_max_mca.is_finite()
+        || !(e.pressao_min_mca..=e.pressao_max_mca).contains(&e.pressao_nominal_mca)
+    {
+        return Err("Faixa de pressão inválida para o emissor de gotejo".into());
+    }
+
+    let azimute_graus = op
+        .azimute_graus
+        .unwrap_or_else(|| melhor_azimute(&d.geo.lavoura, op.espacamento_linhas_m));
+    let linhas = tracar_linhas(&d.geo.lavoura, op.espacamento_linhas_m, azimute_graus);
+    if linhas.is_empty() {
+        return Err("Polígono sem linhas de gotejo com o espaçamento e azimute escolhidos".into());
+    }
+    let linhas = limitar_laterais(linhas, e)?;
+    let comprimento_total_m = linhas.iter().map(|l| l.comprimento_m).sum();
+
+    let custos = cfg.custos.clone().unwrap_or_default();
+    let vazao_por_m_m3h = e.vazao_l_h_m / 1000.0;
+    let cota_bomba = d.dem.cota(bomba[0], bomba[1]) - 0.5;
+    let altura_estatica = |[x, y]: Pt, p_entrada_mca: f64| {
+        cfg.relevo.altura_succao_m
+            + (d.dem.cota(x, y) - cota_bomba)
+            + custos.filtro_perda_mca
+            + p_entrada_mca
+    };
+    let perdas: Vec<_> = linhas
+        .iter()
+        .map(|l| perda_lateral_mca(l.comprimento_m, e.d_int_mm, e.vazao_l_h_m))
+        .collect();
+
+    // Começa pela altura estática estimada mais exigente entre as entradas de fita.
+    let altura_estimada = linhas
+        .iter()
+        .zip(&perdas)
+        .map(|(l, perda)| altura_estatica(l.a, e.pressao_nominal_mca + 0.5 * perda))
+        .fold(0.0, f64::max);
+    let (mut vazao_max_m3h, _) = ponto_operacao_curva(cfg, op.rotacao_max, |_| altura_estimada);
+
+    let lamina_bruta_safra_mm =
+        d.demanda.necessidade_liquida_mm(&op.cenario, op.ciclo_dias) / e.eficiencia;
+    let pico_bruto_mm_dia =
+        d.demanda.pico_liquido_mm_dia(&op.cenario, op.ciclo_dias) / e.eficiencia;
+    let rendimento = cfg
+        .bomba
+        .rendimento
+        .base
+        .unwrap_or_else(|| cfg.bomba.rendimento.media());
+    let calcular_hid = |s: &Setor| {
+        let perda_lateral = s.linhas.iter().map(|&i| perdas[i]).fold(0.0, f64::max);
+        let p_entrada_mca = e.pressao_nominal_mca + 0.5 * perda_lateral;
+        let vazao_m3h = s.vazao_m3h;
+        let l_principal = distancia(bomba, s.entrada) * cfg.tubos.folga_desenho;
+        let perdas_principal =
+            hazen_williams_j(vazao_m3h, op.d_principal_mm, cfg.tubos.c_hazen) * l_principal * 1.10;
+        let h_bomba_mca = (altura_estatica(s.entrada, p_entrada_mca)
+            + perdas_succao(cfg, vazao_m3h)
+            + perdas_principal)
+            .max(0.0);
+        let potencia_eixo_kw = potencia_eixo_kw(vazao_m3h, h_bomba_mca, rendimento);
+
+        // Keller & Karmeli (1974): estimativa de uniformidade de emissão pela razão
+        // de vazões. O fator 0,95 representa a variação de fabricação neste modelo.
+        let uniformidade = 0.95 * e.vazao_na_pressao(p_entrada_mca - perda_lateral)
+            / e.vazao_na_pressao(p_entrada_mca);
+        HidSetor {
+            p_entrada_mca,
+            h_bomba_mca,
+            vazao_m3h,
+            rotacao: rotacao_para(cfg, vazao_m3h, h_bomba_mca),
+            potencia_eixo_kw,
+            combustivel_l_h: consumo_l_h(cfg, potencia_eixo_kw),
+            uniformidade,
+            horas_safra: s.area_m2 * lamina_bruta_safra_mm / 1000.0 / vazao_m3h,
+        }
+    };
+
+    let (setores, hid) = loop {
+        let setores = setorizar(
+            &linhas,
+            vazao_por_m_m3h,
+            vazao_max_m3h,
+            op.espacamento_linhas_m,
+        );
+        let hid: Vec<_> = setores.iter().map(calcular_hid).collect();
+        if hid.iter().all(|h| h.rotacao <= op.rotacao_max) {
+            break (setores, hid);
+        }
+        if setores.len() == linhas.len() {
+            return Err(format!(
+                "Bomba incapaz de operar com rotação de até {:.0}% mesmo com uma linha por setor",
+                100.0 * op.rotacao_max
+            ));
+        }
+        vazao_max_m3h *= 0.95;
+    };
+
+    let horas_dia_pico = setores
+        .iter()
+        .map(|s| s.area_m2 * pico_bruto_mm_dia / 1000.0 / s.vazao_m3h)
+        .sum();
+    let combustivel_l_safra = hid.iter().map(|h| h.combustivel_l_h * h.horas_safra).sum();
+    // Uma operação de registro por setor em cada dia com déficit de água.
+    let mut dias_restantes = op.ciclo_dias;
+    let mut dias_irrigados = 0;
+    for fase in d.demanda.fases.get(&op.cenario).into_iter().flatten() {
+        let dias = dias_restantes.min(fase.dias);
+        if fase.etc_mm_dia > fase.chuva_ef_mm_dia {
+            dias_irrigados += dias;
+        }
+        dias_restantes -= dias;
+    }
+    let trocas_dia_pico = if pico_bruto_mm_dia > 0.0 {
+        setores.len() as f64
+    } else {
+        0.0
+    };
+
+    let mut avisos = Vec::new();
+    if horas_dia_pico > op.horas_max_dia {
+        avisos.push(format!(
+            "No pico são necessárias {horas_dia_pico:.2} h/dia de bomba, acima do limite de {:.2} h/dia",
+            op.horas_max_dia
+        ));
+    }
+    let (materiais, reposicao_por_safra) = materiais_gotejo(
+        cfg,
+        e,
+        bomba,
+        &setores,
+        &linhas,
+        comprimento_total_m,
+        &mut avisos,
+    );
+
+    Ok(ResultadoGotejo {
+        azimute_graus,
+        linhas,
+        setores,
+        hid,
+        comprimento_total_m,
+        lamina_bruta_safra_mm,
+        horas_dia_pico,
+        combustivel_l_safra,
+        trocas_dia_pico,
+        trocas_safra: dias_irrigados as f64 * trocas_dia_pico,
+        materiais,
+        reposicao_por_safra,
+        avisos,
+    })
+}
+
+fn limitar_laterais(
+    linhas: Vec<LinhaGotejo>,
+    emissor: &EmissorLinear,
+) -> Result<Vec<LinhaGotejo>, String> {
+    // Com pressão média nominal, metade da perda fica de cada lado da pressão nominal.
+    let perda_max = 2.0
+        * (emissor.pressao_max_mca - emissor.pressao_nominal_mca)
+            .min(emissor.pressao_nominal_mca - emissor.pressao_min_mca);
+    let perda = |l| perda_lateral_mca(l, emissor.d_int_mm, emissor.vazao_l_h_m);
+    let maior = linhas.iter().map(|l| l.comprimento_m).fold(0.0, f64::max);
+    if perda(maior) <= perda_max {
+        return Ok(linhas);
+    }
+    if !perda_max.is_finite() || perda(1.0) > perda_max {
+        return Err("A faixa de pressão do emissor não comporta uma lateral de 1 m".into());
+    }
+
+    let (mut menor, mut maior) = (1.0, maior);
+    for _ in 0..50 {
+        let meio = (menor + maior) / 2.0;
+        if perda(meio) <= perda_max {
+            menor = meio;
+        } else {
+            maior = meio;
+        }
+    }
+    let comprimento_max = menor;
+
+    let mut trechos = Vec::new();
+    for linha in linhas {
+        let n = (linha.comprimento_m / comprimento_max).ceil() as usize;
+        let ponto = |t: f64| {
+            [
+                linha.a[0] + t * (linha.b[0] - linha.a[0]),
+                linha.a[1] + t * (linha.b[1] - linha.a[1]),
+            ]
+        };
+        let comprimento_m = linha.comprimento_m / n as f64;
+        if comprimento_m < 1.0 {
+            return Err("A faixa de pressão do emissor exige trechos menores que 1 m".into());
+        }
+        let mut a = linha.a;
+        for i in 1..=n {
+            let b = if i == n {
+                linha.b
+            } else {
+                ponto(i as f64 / n as f64)
+            };
+            trechos.push(LinhaGotejo {
+                a,
+                b,
+                comprimento_m,
+            });
+            a = b;
+        }
+    }
+    Ok(trechos)
+}
+
+fn distancia(a: Pt, b: Pt) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+fn comprimento_arvore(bomba: Pt, setores: &[Setor]) -> f64 {
+    // Prim, como em hidraulica::rede_arvore. Entradas coincidentes têm distância zero.
+    let mut pendentes: Vec<_> = setores
+        .iter()
+        .map(|s| (s.entrada, distancia(bomba, s.entrada)))
+        .collect();
+    let mut comprimento = 0.0;
+    while let Some((i, _)) = pendentes
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| a.1.total_cmp(&b.1))
+    {
+        let (entrada, menor_distancia) = pendentes.swap_remove(i);
+        comprimento += menor_distancia;
+        for (ponto, melhor_distancia) in &mut pendentes {
+            *melhor_distancia = melhor_distancia.min(distancia(entrada, *ponto));
+        }
+    }
+    comprimento
+}
+
+fn materiais_gotejo(
+    cfg: &Config,
+    emissor: &EmissorLinear,
+    bomba: Pt,
+    setores: &[Setor],
+    linhas: &[LinhaGotejo],
+    comprimento_total_m: f64,
+    avisos: &mut Vec<String>,
+) -> (Materiais, f64) {
+    let cano_50_m = comprimento_arvore(bomba, setores) * cfg.tubos.folga_desenho;
+    let existente_m = cfg.movel.cano_50_existente_m;
+    let barras = ((cano_50_m - existente_m).max(0.0) / 6.0).ceil() as u32;
+    let rolos = (comprimento_total_m / 2000.0).ceil() as u32;
+    let pr = &cfg.precos;
+    let bp = &cfg.precos_baixa_pressao;
+    let preco_rolo = bp
+        .get("fita_gotejo_16mm_2000m")
+        .copied()
+        .unwrap_or(2000.0 * emissor.preco_por_m);
+    let preco_registro = bp
+        .get("registro_manual_setor")
+        .copied()
+        .unwrap_or(pr.registro_esfera_50);
+    let preco_te_registro = bp
+        .get("te_registro_setor")
+        .copied()
+        .unwrap_or(pr.te_50 + preco_registro + pr.adaptador_rosca);
+    let mut preco_bp = |chave, nome| {
+        bp.get(chave).copied().unwrap_or_else(|| {
+            avisos.push(format!(
+                "Preço de {nome} ausente na configuração de baixa pressão"
+            ));
+            0.0
+        })
+    };
+    let item = |nome: &str, quantidade, preco_unit, obs: &str| Item {
+        item: nome.into(),
+        quantidade,
+        preco_unit,
+        obs: obs.into(),
+    };
+    let fita = item(
+        "Fita gotejadora (rolo de 2.000 m)",
+        rolos,
+        preco_rolo,
+        &emissor.fonte,
+    );
+    let reposicao = fita.total() / emissor.vida_safras;
+    let mut itens = vec![
+        fita,
+        item(
+            "Conector de início de linha",
+            linhas.len() as u32,
+            preco_bp("conector_inicio_linha", "conector de início de linha"),
+            "Um por trecho de fita",
+        ),
+        item(
+            "Filtro de disco 2\"",
+            1,
+            preco_bp("filtro_disco_2pol", "filtro de disco"),
+            "Na saída da bomba",
+        ),
+        item(
+            "Tê + registro manual de setor",
+            setores.len() as u32,
+            preco_te_registro,
+            "Um por setor",
+        ),
+        item(
+            "Cano 50 mm rosca (barra de 6 m)",
+            barras,
+            cfg.movel.preco_cano_50_rosca_barra,
+            &format!("Descontados até {existente_m:.0} m de cano existente"),
+        ),
+        item(
+            "Válvula de pé com crivo 2½\"",
+            1,
+            pr.valvula_pe_crivo,
+            "Na sucção",
+        ),
+        item("Manômetro", 1, pr.manometro, "Na rede"),
+    ];
+    itens.retain(|i| i.quantidade > 0);
+    (
+        Materiais {
+            cano_50_m,
+            cano_75_m: 0.0,
+            itens,
+        },
+        reposicao,
+    )
 }
