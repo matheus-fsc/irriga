@@ -10,7 +10,6 @@ pub const VERDE: Color32 = Color32::from_rgb(76, 175, 122);
 pub const AMARELO: Color32 = Color32::from_rgb(230, 181, 74);
 pub const VERMELHO: Color32 = Color32::from_rgb(224, 96, 90);
 pub const AZUL: Color32 = Color32::from_rgb(74, 163, 223);
-pub const LARANJA: Color32 = Color32::from_rgb(240, 160, 75);
 
 pub fn aplicar(ctx: &egui::Context) {
     let mut v = egui::Visuals::dark();

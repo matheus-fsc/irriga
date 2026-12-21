@@ -508,11 +508,18 @@ impl App {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .button("Enquadrar")
-                            .on_hover_text("Voltar à vista da lavoura")
+                            .on_hover_text("Voltar à vista da lavoura (tecla 0)")
                             .clicked()
                         {
                             self.mapa.reenquadrar();
                         }
+                        if ui.button(RichText::new(" − ").strong()).on_hover_text("Afastar (tecla −  ou roda do mouse)").clicked() {
+                            self.mapa.zoom_por(1.0 / 1.4);
+                        }
+                        if ui.button(RichText::new(" + ").strong()).on_hover_text("Aproximar (tecla +  ou roda do mouse)").clicked() {
+                            self.mapa.zoom_por(1.4);
+                        }
+                        ui.label(tema::suave("Zoom"));
                         if self.adicionar {
                             ui.label(tema::suave("Adicionar ao clicar"));
                         }

@@ -118,6 +118,8 @@ pub struct MapaUi {
     lamina: Option<TextureHandle>,
     triangulos_brejo: Vec<[usize; 3]>,
     arraste: Option<Arraste>,
+    /// zoom pedido pelos botões (+/−), aplicado no centro do mapa no próximo quadro
+    zoom_pedido: f64,
 }
 
 impl MapaUi {
@@ -135,7 +137,13 @@ impl MapaUi {
             lamina: None,
             triangulos_brejo: triangular(&dados.geo.brejo.0),
             arraste: None,
+            zoom_pedido: 1.0,
         }
+    }
+
+    /// Aproxima (fator > 1) ou afasta (fator < 1) em torno do centro do mapa.
+    pub fn zoom_por(&mut self, fator: f64) {
+        self.zoom_pedido *= fator;
     }
 
     pub fn reenquadrar(&mut self) {
@@ -159,6 +167,32 @@ impl MapaUi {
         let rect = resposta.rect;
         let ajuste = self.extensao.ajustar(rect);
         let mut camera = self.camera.unwrap_or(ajuste);
+        // atalhos de teclado (só quando nenhum campo de texto está com o foco): + / − / 0
+        if !ui.ctx().egui_wants_keyboard_input() {
+            let (mais, menos, zero) = ui.ctx().input(|i| {
+                (
+                    i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals),
+                    i.key_pressed(egui::Key::Minus),
+                    i.key_pressed(egui::Key::Num0),
+                )
+            });
+            if mais {
+                self.zoom_pedido *= 1.4;
+            }
+            if menos {
+                self.zoom_pedido /= 1.4;
+            }
+            if zero {
+                camera = ajuste;
+                self.zoom_pedido = 1.0;
+            }
+        }
+        if self.zoom_pedido != 1.0 {
+            let maxima = (f64::from(rect.width() - 32.0) / 50.0).max(ajuste.escala);
+            let nova = (camera.escala * self.zoom_pedido).clamp(ajuste.escala * 0.4, maxima);
+            camera.zoom(rect, rect.center(), nova);
+            self.zoom_pedido = 1.0;
+        }
         let acao = self.interacao(&resposta, vista, &mut camera, ajuste.escala);
         self.camera = Some(camera);
 
