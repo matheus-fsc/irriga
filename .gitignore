@@ -15,3 +15,4 @@ dados/*.npy
 dados/*.npz
 dados/dem_recorte_original.tif
 dados/epanet_tmp.inp
+irriga-rs/target/

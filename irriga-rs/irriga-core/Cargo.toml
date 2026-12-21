@@ -1,0 +1,10 @@
+[package]
+name = "irriga-core"
+description = "Núcleo de cálculo do irriga: hidráulica, lâmina, uniformidade e materiais (Rust puro)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "irriga-gui"
+description = "Interface gráfica do irriga (egui)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "irriga-gui"
+path = "src/main.rs"
+
+[dependencies]
+irriga-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+eframe = "0.38"
+egui = "0.38"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.18"

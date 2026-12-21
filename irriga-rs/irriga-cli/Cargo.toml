@@ -1,0 +1,16 @@
+[package]
+name = "irriga-cli"
+description = "Linha de comando do irriga (saída --json para agentes)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "irriga"
+path = "src/main.rs"
+
+[dependencies]
+irriga-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap = { version = "4", features = ["derive"] }

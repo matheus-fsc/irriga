@@ -1,0 +1,138 @@
+//! Configuração (espelho de `config.yaml`, exportado como `testes/dados/config.json`).
+//! Só os campos que o núcleo usa; o resto do JSON é ignorado.
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::path::Path;
+
+use crate::emissor::ModeloEmissor;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Config {
+    pub tubos: Tubos,
+    pub bomba: Bomba,
+    pub succao: Succao,
+    pub relevo: Relevo,
+    #[serde(rename = "aspersor_A")]
+    pub aspersor_a: AspersorA,
+    pub layout: Layout,
+    pub movel: Movel,
+    pub precos: Precos,
+    pub solo: Solo,
+    pub catalogo_canhoes: Vec<ModeloEmissor>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Tubos {
+    #[serde(rename = "C_hazen")]
+    pub c_hazen: f64,
+    /// chave = diâmetro nominal ("50", "75", "100")
+    pub opcoes: HashMap<String, OpcaoTubo>,
+    pub folga_desenho: f64,
+    #[serde(default)]
+    pub existentes: HashMap<String, f64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OpcaoTubo {
+    pub d_int_mm: f64,
+    pub preco_pn40: f64,
+    pub preco_pn60: f64,
+    pub preco_pn80: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Cenarios {
+    #[serde(default)]
+    pub pessimista: Option<f64>,
+    #[serde(default)]
+    pub base: Option<f64>,
+    #[serde(default)]
+    pub otimista: Option<f64>,
+}
+
+impl Cenarios {
+    /// Média dos valores presentes (é o que o Python usa para consumo e eficiência).
+    pub fn media(&self) -> f64 {
+        let v: Vec<f64> = [self.pessimista, self.base, self.otimista].into_iter().flatten().collect();
+        v.iter().sum::<f64>() / v.len() as f64
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Bomba {
+    #[serde(rename = "H0_mca")]
+    pub h0_mca: f64,
+    #[serde(rename = "Qmax_m3h")]
+    pub qmax_m3h: f64,
+    pub rendimento: Cenarios,
+    pub potencia_motor_cv: f64,
+    pub perda_altitude_por_300m: f64,
+    pub fator_continuo: f64,
+    #[serde(rename = "consumo_L_kWh")]
+    pub consumo_l_kwh: Cenarios,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Succao {
+    pub diametro_mm: f64,
+    pub comprimento_m: f64,
+    #[serde(rename = "K_valvula_pe_crivo")]
+    pub k_valvula_pe_crivo: f64,
+    #[serde(rename = "K_curvas")]
+    pub k_curvas: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Relevo {
+    pub altura_succao_m: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AspersorA {
+    pub altura_tubo_subida_m: f64,
+    #[serde(default = "exp_padrao")]
+    pub expoente_raio_pressao: f64,
+}
+fn exp_padrao() -> f64 {
+    0.3
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Layout {
+    pub vento_desloc_frac_raio: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Movel {
+    pub cano_50_existente_m: f64,
+    pub pressao_minima_aceita_mca: f64,
+    pub preco_cano_50_rosca_barra: f64,
+    pub pressao_alvo_linha_fixa_mca: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Precos {
+    pub te_50: f64,
+    pub registro_esfera_50: f64,
+    pub adaptador_rosca: f64,
+    pub valvula_pe_crivo: f64,
+    pub manometro: f64,
+    pub valvula_alivio: f64,
+    pub tripe_canhao: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Solo {
+    pub vib_mm_h: Cenarios,
+}
+
+impl Config {
+    pub fn carregar(caminho: impl AsRef<Path>) -> Result<Self, String> {
+        let txt = std::fs::read_to_string(caminho.as_ref()).map_err(|e| format!("{}: {e}", caminho.as_ref().display()))?;
+        serde_json::from_str(&txt).map_err(|e| format!("config.json: {e}"))
+    }
+    /// Diâmetro interno (mm) de uma opção de tubo ("50", "75", "100").
+    pub fn d_int(&self, nominal: &str) -> f64 {
+        self.tubos.opcoes[nominal].d_int_mm
+    }
+}
