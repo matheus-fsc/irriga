@@ -1,0 +1,598 @@
+use egui::{CentralPanel, Context, Frame, Margin, Modal, Panel, RichText, Ui};
+use irriga_core::{geo::Pt, Canhao, Dados, Projeto, Resultado};
+use serde_json::{json, Value};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use crate::{
+    catalogo::Catalogo,
+    historico::Historico,
+    mapa::{AcaoMapa, Alvo, MapaUi, Vista},
+    motor::{self, Origem, Simulacao, Trabalhador},
+    projeto, tema, Opcoes,
+};
+
+enum Dialogo {
+    Novo(String),
+    Abrir(PathBuf),
+    Remover(usize),
+}
+
+pub struct App {
+    pub dados: Arc<Dados>,
+    pub projeto: Projeto,
+    pub caminho: Option<PathBuf>,
+    pasta_projetos: PathBuf,
+    pub selecionado: Option<usize>,
+    pub modelo_novo: String,
+    pub adicionar: bool,
+    pub vento: bool,
+    pub satelite: bool,
+    pub alcance: bool,
+    pub catalogo: Catalogo,
+    pub catalogo_aberto: bool,
+    historico: Historico,
+    dialogo: Option<Dialogo>,
+    mapa: MapaUi,
+    trabalhador: Option<Trabalhador>,
+    resultado: Option<Resultado>,
+    revisao: u64,
+    revisao_resultado: Option<u64>,
+    recalcular: bool,
+    editando_pressao: Option<f64>,
+    origem: Origem,
+    status: Option<(String, bool)>,
+    novo_sem_salvar: bool,
+}
+
+impl App {
+    pub fn novo(ctx: &Context, opcoes: &Opcoes, dados: Dados, projeto: Projeto) -> Self {
+        tema::aplicar(ctx);
+        let dados = Arc::new(dados);
+        let mapa = MapaUi::novo(ctx, &opcoes.dados, &dados);
+        let pasta_projetos = opcoes
+            .projeto
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_owned();
+        let mut app = Self {
+            modelo_novo: projeto.catalogo[0].nome.clone(),
+            projeto,
+            caminho: Some(opcoes.projeto.clone()),
+            pasta_projetos,
+            selecionado: None,
+            adicionar: false,
+            vento: false,
+            satelite: true,
+            alcance: true,
+            catalogo: Catalogo::default(),
+            catalogo_aberto: false,
+            historico: Historico::default(),
+            dialogo: None,
+            mapa,
+            trabalhador: None,
+            resultado: None,
+            revisao: 0,
+            revisao_resultado: None,
+            recalcular: false,
+            editando_pressao: None,
+            origem: if opcoes.falso {
+                Origem::Falso
+            } else {
+                Origem::Real
+            },
+            status: None,
+            novo_sem_salvar: false,
+            dados,
+        };
+        if opcoes.captura.is_some() {
+            let inicial = motor::calcular(
+                &app.dados,
+                &app.projeto,
+                app.vento,
+                opcoes.falso,
+                app.revisao,
+            );
+            app.receber(ctx, inicial);
+            app.selecionado = (!app.projeto.canhoes.is_empty()).then_some(0);
+        } else {
+            let trabalhador =
+                Trabalhador::iniciar(Arc::clone(&app.dados), opcoes.falso, ctx.clone());
+            trabalhador.solicitar(&app.projeto, app.vento, app.revisao);
+            app.trabalhador = Some(trabalhador);
+        }
+        app
+    }
+
+    pub fn resultado(&self) -> Option<&Resultado> {
+        self.resultado.as_ref()
+    }
+
+    pub fn alteracao(&mut self, acao: &str, detalhes: Value) {
+        self.historico.registrar(acao, detalhes);
+        self.status = None;
+    }
+
+    pub fn finalizar_motivo(&mut self) {
+        self.historico.finalizar_motivo();
+    }
+
+    pub fn selecionar(&mut self, selecionado: Option<usize>) {
+        if self.selecionado != selecionado {
+            self.finalizar_motivo();
+            self.selecionado = selecionado;
+        }
+    }
+
+    pub fn atualizar(&mut self, invalidar: bool) {
+        self.revisao += 1;
+        self.recalcular = true;
+        if invalidar {
+            self.resultado = None;
+        }
+    }
+
+    pub fn erro(&mut self, texto: impl Into<String>) {
+        self.status = Some((texto.into(), true));
+    }
+
+    fn mensagem(&mut self, texto: impl Into<String>) {
+        self.status = Some((texto.into(), false));
+    }
+
+    fn alterado(&self) -> bool {
+        self.novo_sem_salvar || !self.historico.vazio() || self.editando_pressao.is_some()
+    }
+
+    pub fn marcador_projeto(&self) -> &str {
+        if self.alterado() {
+            " •"
+        } else {
+            ""
+        }
+    }
+
+    pub fn mudar_modelo(&mut self, i: usize, modelo: String) {
+        let c = &mut self.projeto.canhoes[i];
+        if c.modelo != modelo {
+            let anterior = std::mem::replace(&mut c.modelo, modelo);
+            self.alteracao(
+                "trocar_modelo",
+                json!({
+                    "canhao": i + 1, "antes": anterior, "depois": self.projeto.canhoes[i].modelo
+                }),
+            );
+            self.atualizar(false);
+        }
+    }
+
+    fn adicionar(&mut self, pos: Pt) {
+        let modelo = self.modelo_novo.clone();
+        self.projeto.canhoes.push(Canhao {
+            x: pos[0],
+            y: pos[1],
+            modelo,
+            setor_auto: true,
+            ini: 0.0,
+            larg: 360.0,
+            travado: false,
+            motivo: String::new(),
+            extra: Default::default(),
+        });
+        let n = self.projeto.canhoes.len();
+        self.selecionado = Some(n - 1);
+        self.alteracao(
+            "adicionar_canhao",
+            json!({"canhao": n, "posicao": pos, "modelo": self.modelo_novo}),
+        );
+        self.atualizar(true);
+    }
+
+    pub fn pedir_remocao(&mut self, i: usize) {
+        if self.projeto.canhoes[i].travado {
+            self.dialogo = Some(Dialogo::Remover(i));
+        } else {
+            self.remover(i);
+        }
+    }
+
+    fn remover(&mut self, i: usize) {
+        let removido = self.projeto.canhoes.remove(i);
+        self.selecionado = self.selecionado.and_then(|s| match s.cmp(&i) {
+            std::cmp::Ordering::Less => Some(s),
+            std::cmp::Ordering::Equal => None,
+            std::cmp::Ordering::Greater => Some(s - 1),
+        });
+        self.alteracao(
+            "remover_canhao",
+            json!({"canhao": i + 1, "posicao": [removido.x, removido.y],
+            "modelo": removido.modelo, "travado": removido.travado, "motivo": removido.motivo}),
+        );
+        self.atualizar(true);
+    }
+
+    pub fn reordenar(&mut self, i: usize, j: usize) {
+        self.projeto.canhoes.swap(i, j);
+        self.selecionado = Some(j);
+        self.alteracao("reordenar_canhao", json!({"antes": i + 1, "depois": j + 1}));
+        self.atualizar(true);
+    }
+
+    fn mover(&mut self, alvo: Alvo, pos: Pt) {
+        let (acao, detalhes) = match alvo {
+            Alvo::Bomba => {
+                let antes = self.projeto.bomba;
+                if antes == pos {
+                    return;
+                }
+                self.projeto.bomba = pos;
+                ("mover_bomba", json!({"antes": antes, "depois": pos}))
+            }
+            Alvo::Canhao(i) => {
+                let c = &mut self.projeto.canhoes[i];
+                let antes = [c.x, c.y];
+                if c.travado || antes == pos {
+                    return;
+                }
+                [c.x, c.y] = pos;
+                (
+                    "mover_canhao",
+                    json!({"canhao": i + 1, "antes": antes, "depois": pos}),
+                )
+            }
+        };
+        self.alteracao(acao, detalhes);
+        self.atualizar(false);
+    }
+
+    pub fn pressao_exibida(&self) -> f64 {
+        self.editando_pressao.unwrap_or(self.projeto.p_alvo)
+    }
+
+    pub fn editar_pressao(&mut self, valor: f64, pendente: bool) {
+        self.editando_pressao = Some(valor);
+        if !pendente {
+            self.confirmar_pressao();
+        }
+    }
+
+    fn confirmar_pressao(&mut self) {
+        if let Some(depois) = self.editando_pressao.take() {
+            let antes = self.projeto.p_alvo;
+            if antes != depois {
+                self.projeto.p_alvo = depois;
+                self.alteracao("pressao_alvo", json!({"antes": antes, "depois": depois}));
+                self.atualizar(false);
+            }
+        }
+    }
+
+    pub fn pedir_novo(&mut self) {
+        self.dialogo = Some(Dialogo::Novo(String::new()));
+    }
+
+    pub fn pedir_abrir(&mut self) {
+        if let Some(caminho) = self.seletor_arquivo().pick_file() {
+            if self.alterado() {
+                self.dialogo = Some(Dialogo::Abrir(caminho));
+            } else {
+                self.abrir(caminho);
+            }
+        }
+    }
+
+    fn abrir(&mut self, caminho: PathBuf) {
+        match projeto::abrir(&caminho, &self.dados.cfg) {
+            Ok(projeto) => {
+                self.carregar(projeto, Some(caminho), false);
+                self.mensagem("Projeto aberto.");
+            }
+            Err(erro) => self.erro(erro),
+        }
+    }
+
+    fn carregar(&mut self, projeto: Projeto, caminho: Option<PathBuf>, novo: bool) {
+        self.modelo_novo = projeto
+            .catalogo
+            .first()
+            .expect("catálogo validado")
+            .nome
+            .clone();
+        self.projeto = projeto;
+        if let Some(pasta) = caminho.as_ref().and_then(|p| p.parent()) {
+            self.pasta_projetos = pasta.to_owned();
+        }
+        self.caminho = caminho;
+        self.historico = Historico::default();
+        self.selecionado = None;
+        self.adicionar = novo;
+        self.novo_sem_salvar = novo;
+        self.editando_pressao = None;
+        self.catalogo = Catalogo::default();
+        self.catalogo_aberto = false;
+        self.mapa.reenquadrar();
+        self.atualizar(true);
+    }
+
+    fn seletor_arquivo(&self) -> rfd::FileDialog {
+        rfd::FileDialog::new()
+            .add_filter("Projeto de irrigação", &["json"])
+            .set_directory(&self.pasta_projetos)
+    }
+
+    pub fn salvar(&mut self, como: bool) {
+        self.confirmar_pressao();
+        let como = como || self.projeto.protegido || self.caminho.is_none();
+        let destino = if como {
+            if self.projeto.protegido {
+                self.mensagem("Projeto protegido · escolha outro nome para salvar uma cópia.");
+            }
+            let nome = self
+                .projeto
+                .nome
+                .trim()
+                .replace(' ', "_")
+                .replace(['/', '\\'], "-");
+            self.seletor_arquivo()
+                .set_file_name(format!("{nome}.json"))
+                .save_file()
+                .map(|mut p| {
+                    if p.extension().is_none() {
+                        p.set_extension("json");
+                    }
+                    p
+                })
+        } else {
+            self.caminho.clone()
+        };
+        let Some(destino) = destino else {
+            return;
+        };
+
+        let resultado = self.resultado.as_ref().filter(|_| {
+            self.revisao_resultado == Some(self.revisao) && matches!(self.origem, Origem::Real)
+        });
+        match projeto::gravar(
+            &self.projeto,
+            &self.historico,
+            self.caminho.as_deref(),
+            &destino,
+            como,
+            resultado,
+        ) {
+            Ok(projeto) => {
+                self.projeto = projeto;
+                if let Some(pasta) = destino.parent() {
+                    self.pasta_projetos = pasta.to_owned();
+                }
+                self.caminho = Some(destino.clone());
+                self.historico = Historico::default();
+                self.novo_sem_salvar = false;
+                self.mensagem(format!("Salvo em {}", destino.display()));
+            }
+            Err(erro) => self.erro(erro),
+        }
+    }
+
+    fn mostrar_dialogo(&mut self, ctx: &Context) {
+        let Some(mut dialogo) = self.dialogo.take() else {
+            return;
+        };
+        let resposta = Modal::new(egui::Id::unique("confirmacao")).show(ctx, |ui| {
+            ui.set_max_width(380.0);
+            let (titulo, confirmar) = match &mut dialogo {
+                Dialogo::Novo(nome) => {
+                    ui.heading("Novo projeto do zero");
+                    ui.label("Nome do projeto");
+                    ui.text_edit_singleline(nome);
+                    if self.alterado() {
+                        ui.label(tema::suave(
+                            "As alterações do projeto aberto serão descartadas.",
+                        ));
+                    }
+                    ("Criar projeto", !nome.trim().is_empty())
+                }
+                Dialogo::Abrir(caminho) => {
+                    ui.heading("Abrir outro projeto");
+                    ui.label(format!(
+                        "Abrir {} e descartar as alterações atuais?",
+                        caminho.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                    ("Abrir projeto", true)
+                }
+                Dialogo::Remover(i) => {
+                    ui.heading("Remover canhão travado");
+                    ui.label(format!("Remover o canhão nº {} da ordem de rega?", *i + 1));
+                    ("Remover", true)
+                }
+            };
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                (
+                    ui.button("Cancelar").clicked(),
+                    ui.add_enabled(confirmar, egui::Button::new(titulo))
+                        .clicked(),
+                )
+            })
+            .inner
+        });
+        let (cancelar, confirmar) = resposta.inner;
+        if confirmar {
+            match dialogo {
+                Dialogo::Novo(nome) => {
+                    let novo = Projeto {
+                        nome: nome.trim().into(),
+                        protegido: false,
+                        bomba: self.projeto.bomba,
+                        p_alvo: self.pressao_exibida(),
+                        fixo_por_posicao: false,
+                        catalogo: self.projeto.catalogo.clone(),
+                        canhoes: Vec::new(),
+                        extra: Default::default(),
+                    };
+                    self.carregar(novo, None, true);
+                    self.mensagem("Projeto criado. Clique no mapa para posicionar um canhão.");
+                }
+                Dialogo::Abrir(caminho) => self.abrir(caminho),
+                Dialogo::Remover(i) => self.remover(i),
+            }
+        } else if !cancelar && !resposta.should_close() {
+            self.dialogo = Some(dialogo);
+        }
+    }
+
+    fn receber(&mut self, ctx: &Context, simulacao: Simulacao) {
+        if simulacao.revisao == self.revisao {
+            self.origem = simulacao.origem;
+            self.revisao_resultado = Some(simulacao.revisao);
+            self.resultado = Some(simulacao.resultado);
+            self.mapa.atualizar_lamina(ctx, simulacao.imagem);
+        }
+    }
+
+    fn processar(&mut self, ctx: &Context) {
+        let pronto = self
+            .trabalhador
+            .as_ref()
+            .and_then(|t| t.respostas.try_iter().last());
+        if let Some(pronto) = pronto {
+            self.receber(ctx, pronto);
+        }
+    }
+
+    pub fn desenhar(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        let topo = Frame::new()
+            .fill(tema::FUNDO)
+            .inner_margin(Margin::symmetric(16, 9));
+        Panel::top("cabecalho")
+            .resizable(false)
+            .frame(topo)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Simulador de irrigação").size(21.0).strong());
+                    ui.separator();
+                    let d = &self.dados.demanda;
+                    ui.label(tema::suave(format!(
+                        "Rega a cada {:.0} dias  ·  {:.0} mm por rega",
+                        d.turno_rega_dias, d.lamina_bruta_mm
+                    )));
+                });
+            });
+        let rodape = Frame::new()
+            .fill(tema::FUNDO)
+            .inner_margin(Margin::symmetric(15, 4));
+        Panel::bottom("status")
+            .resizable(false)
+            .frame(rodape)
+            .show(ui, |ui| self.barra_status(ui));
+
+        Panel::left("projeto")
+            .default_size(304.0)
+            .size_range(276.0..=360.0)
+            .frame(tema::painel())
+            .show(ui, |ui| crate::painel_esq::mostrar(ui, self));
+        Panel::right("ajustes")
+            .default_size(353.0)
+            .size_range(320.0..=410.0)
+            .frame(tema::painel())
+            .show(ui, |ui| crate::painel_dir::mostrar(ui, self));
+        CentralPanel::default()
+            .frame(Frame::new().fill(tema::FUNDO).inner_margin(Margin::same(9)))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Mapa da lavoura").size(15.0).strong());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .button("Enquadrar")
+                            .on_hover_text("Voltar à vista da lavoura")
+                            .clicked()
+                        {
+                            self.mapa.reenquadrar();
+                        }
+                        if self.adicionar {
+                            ui.label(tema::suave("Adicionar ao clicar"));
+                        }
+                    });
+                });
+                let vista = Vista {
+                    dados: &self.dados,
+                    projeto: &self.projeto,
+                    resultado: self.resultado.as_ref(),
+                    selecionado: self.selecionado,
+                    satelite: self.satelite,
+                    alcance: self.alcance,
+                    adicionar: self.adicionar,
+                };
+                if let Some(acao) = self.mapa.mostrar(ui, &vista) {
+                    match acao {
+                        AcaoMapa::Selecionar(i) => self.selecionar(i),
+                        AcaoMapa::Adicionar(p) => self.adicionar(p),
+                        AcaoMapa::Remover(i) => self.pedir_remocao(i),
+                        AcaoMapa::Mover(alvo, p) => self.mover(alvo, p),
+                        AcaoMapa::Travado(i) => {
+                            self.selecionado = Some(i);
+                            self.mensagem(format!(
+                                "Canhão nº {} travado · destrave no editor para mover.",
+                                i + 1
+                            ));
+                        }
+                    }
+                }
+            });
+
+        if self.catalogo_aberto {
+            crate::catalogo::mostrar(&ctx, self);
+        }
+        self.mostrar_dialogo(&ctx);
+        if self.recalcular {
+            self.recalcular = false;
+            if let Some(t) = &self.trabalhador {
+                t.solicitar(&self.projeto, self.vento, self.revisao);
+            }
+        }
+    }
+
+    fn barra_status(&self, ui: &mut Ui) {
+        let (motor, cor) = match self.origem {
+            Origem::Real => ("Motor real", tema::VERDE),
+            Origem::Falso => ("Simulação de demonstração · motor falso", tema::AMARELO),
+            Origem::Fallback => (
+                "Motor real indisponível · usando demonstração",
+                tema::AMARELO,
+            ),
+        };
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(motor).color(cor).size(11.5));
+            if self.revisao_resultado != Some(self.revisao) {
+                ui.separator();
+                ui.label(tema::suave("Calculando…"));
+            }
+            if let Some((msg, erro)) = &self.status {
+                ui.separator();
+                let cor = if *erro { tema::VERMELHO } else { tema::SUAVE };
+                ui.add(egui::Label::new(RichText::new(msg).color(cor).size(11.5)).truncate())
+                    .on_hover_text(msg);
+            } else if self.satelite {
+                if let Some(aviso) = &self.mapa.aviso_satelite {
+                    ui.separator();
+                    ui.add(egui::Label::new(tema::suave(aviso)).truncate())
+                        .on_hover_text(aviso);
+                }
+            }
+        });
+    }
+}
+
+impl eframe::App for App {
+    fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        self.processar(ctx);
+    }
+
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        self.desenhar(ui);
+    }
+}
