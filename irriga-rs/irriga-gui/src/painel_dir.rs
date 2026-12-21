@@ -206,7 +206,7 @@ fn compras(ui: &mut Ui, m: &Materiais) {
                         tema::TEXTO
                     };
                     ui.label(RichText::new(item.quantidade.to_string()).color(cor));
-                    ui.add(Label::new(RichText::new(&item.item).color(cor)).wrap())
+                    ui.add(Label::new(RichText::new(item.item.replace('→', " > ")).color(cor)).wrap())
                         .on_hover_text(&item.obs);
                     ui.label(RichText::new(brl(item.total())).color(cor));
                     ui.end_row();
