@@ -1,6 +1,6 @@
 # irriga
 
-A CLI simula a rega, calcula a compra de materiais e edita projetos JSON compartilhados com o núcleo do irriga.
+A CLI simula a rega, dimensiona sistemas de gotejo, compara seus custos com os de canhões e edita projetos JSON compartilhados com o núcleo do irriga.
 
 Instale o binário a partir de `irriga-rs/` com `cargo install --path irriga-cli`. Os exemplos abaixo partem dessa pasta. Durante o desenvolvimento, também é possível usar `cargo run -p irriga-cli --` seguido dos argumentos.
 
@@ -27,6 +27,8 @@ irriga catalogo remover 'Nelson Big Gun 75 – taper ring 0,70" 24°' --projeto 
 
 irriga simular --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json --vento --json
 irriga compra --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json
+irriga comparar --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json --cenario pessimista --ciclo 100 --gasolina 6.50 --hora 15 --safras 5
+irriga gotejo --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json --espacamento 1.6 --rotacao-max 0.75 --emissor 1 --json
 
 irriga canhao travar 1 --projeto ../dados/projetos/atual_13_posicoes.json --saida alternativa.json --autor agente
 ```
@@ -36,6 +38,8 @@ irriga canhao travar 1 --projeto ../dados/projetos/atual_13_posicoes.json --said
 - As coordenadas da bomba e dos canhões são UTM em metros, no formato `X,Y`, com ponto decimal. A numeração segue a ordem atual do projeto, começando em 1. Após remover uma posição, as seguintes são renumeradas. Para mover ou remover uma posição travada, destrave-a primeiro.
 - O setor manual usa graus no sentido anti-horário a partir do leste. O início é normalizado para `[0, 360)` e a abertura deve estar em `(0, 360]`. `--auto` volta a usar o setor calculado pelo núcleo.
 - Toda gravação acrescenta uma entrada a `historico`. Use `--autor` para identificá-la. O padrão é `cli`. Para editar um projeto protegido, passe `--saida` com um caminho diferente. A cópia pode ser editada no lugar. A proteção também vale para um projeto existente indicado em `--saida`.
+- `comparar` usa `custos` de `config.json` quando presente. Os padrões são cenário pessimista, ciclo de 100 dias, gasolina a R$ 6,50/L, trabalho a R$ 15/h e horizonte de cinco safras. Os argumentos substituem essas premissas. O cenário aceita `otimista` ou `pessimista`. O ciclo e o horizonte são inteiros positivos. Os preços são números finitos a partir de zero. Use `--hora 0` para excluir do custo as horas de trabalho da família.
+- `gotejo` usa a posição da bomba do projeto e o catálogo `catalogo_gotejo` de `config.json`. O espaçamento é positivo em metros, com padrão de 1,6 m. A rotação máxima é uma fração em `(0, 1]`, com padrão de 0,75. `--emissor` indica a posição no catálogo e começa em 1, que também é o padrão. Use ponto decimal na linha de comando.
 
 ## Contrato de saída JSON
 
@@ -77,6 +81,48 @@ As métricas são frações. `seca` mede a área com menos de metade da média d
 ```
 
 Os comprimentos são os usados no projeto. As quantidades de barras na lista já descontam o estoque quando aplicável. O cálculo usa a simulação com vento desativado.
+
+### `comparar`
+
+```text
+{
+  premissas: {
+    cenario: texto, ciclo_dias_silagem: inteiro, safras_horizonte: inteiro,
+    preco_gasolina_l: número, valor_hora_trabalho: número,
+    horas_por_troca_canhao: número, horas_por_troca_registro: número,
+    horas_instalar_recolher_fita_por_ha: número, filtro_perda_mca: número
+  },
+  opcoes: [{
+    nome: texto, compra: número, combustivel_r_safra: número,
+    trabalho_h_safra: número, trabalho_r_safra: número, reposicao_por_safra: número,
+    operacional_safra: número, total_horizonte: número, por_safra: número,
+    horas_bomba_dia_pico: número, obs: texto[]
+  }],
+  indisponiveis: [{ nome: texto, motivo: texto }]
+}
+```
+
+`opcoes` contém as opções calculadas em ordem crescente de `total_horizonte`. A compra exclui opcionais. O custo operacional soma combustível, trabalho e reposição por safra. O total soma a compra ao custo operacional de todas as safras. `por_safra` divide o total pelo número de safras.
+
+O comando simula “Canhão móvel (projeto)” e “Canhão só 50 mm”, com pressão alvo zero na segunda simulação. “Gotejo setorizado” usa o mesmo cenário e ciclo que os canhões, com os demais parâmetros padrão de gotejo. Se o cálculo de gotejo falhar, o comando retorna código 0 e registra o gotejo em `indisponiveis` com o motivo. Quando as três opções são calculadas, esse array fica vazio.
+
+### `gotejo`
+
+```text
+{
+  emissor: texto, espacamento_linhas_m: número, rotacao_max: número,
+  cenario: texto, ciclo_dias: inteiro,
+  azimute_graus: número, linhas: inteiro, comprimento_total_m: número,
+  setores: [{
+    numero: inteiro, linhas: inteiro, comprimento_m: número, vazao_m3h: número,
+    rotacao: número, p_entrada_mca: número, h_bomba_mca: número, horas_safra: número
+  }],
+  lamina_bruta_safra_mm: número, horas_dia_pico: número, combustivel_l_safra: número,
+  reposicao_por_safra: número, materiais: objeto de compra, avisos: texto[]
+}
+```
+
+`linhas` é a contagem de trechos de fita. Os setores seguem a ordem do projeto de gotejo e são numerados a partir de 1. `rotacao` e `rotacao_max` são frações da rotação máxima da bomba. `p_entrada_mca` é a pressão na entrada das linhas e `h_bomba_mca` é a altura manométrica da bomba. `materiais` usa o mesmo esquema de `compra`. Uma falha no cálculo de gotejo retorna código diferente de 0.
 
 ### `projeto mostrar` e `catalogo listar`
 

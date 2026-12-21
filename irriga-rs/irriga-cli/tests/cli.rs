@@ -449,6 +449,125 @@ fn gravacao_em_andamento_preserva_projeto() {
 }
 
 #[test]
+fn comparar_ordena_custos_e_aplica_premissas_da_cli() {
+    let dir = Pasta::nova();
+    let resposta = dir.json(&[
+        "comparar",
+        "--dados",
+        DADOS,
+        "--projeto",
+        PROTEGIDO,
+        "--cenario",
+        "otimista",
+        "--ciclo",
+        "80",
+        "--gasolina",
+        "7.25",
+        "--hora",
+        "0",
+        "--safras",
+        "3",
+    ]);
+    let pr = &resposta["premissas"];
+    assert_eq!(pr["cenario"], "otimista");
+    assert_eq!(pr["ciclo_dias_silagem"], 80);
+    assert_eq!(pr["preco_gasolina_l"], 7.25);
+    assert_eq!(pr["valor_hora_trabalho"], 0.0);
+    assert_eq!(pr["safras_horizonte"], 3);
+    assert_eq!(pr["horas_por_troca_canhao"], 0.5);
+
+    let opcoes = resposta["opcoes"].as_array().unwrap();
+    for nome in ["Canhão móvel (projeto)", "Canhão só 50 mm"] {
+        let custo = opcoes.iter().find(|op| op["nome"] == nome).unwrap();
+        assert_eq!(custo["trabalho_r_safra"], 0.0);
+        assert!(custo["trabalho_h_safra"].as_f64().unwrap() > 0.0);
+        assert!(custo["combustivel_r_safra"].as_f64().unwrap() > 0.0);
+        assert_eq!(custo["reposicao_por_safra"], 0.0);
+        let total = custo["total_horizonte"].as_f64().unwrap();
+        assert!((total / 3.0 - custo["por_safra"].as_f64().unwrap()).abs() < 1e-9);
+    }
+    assert!(opcoes.windows(2).all(|par| {
+        par[0]["total_horizonte"].as_f64().unwrap() <= par[1]["total_horizonte"].as_f64().unwrap()
+    }));
+    // O catálogo real também exercita a recuperação do pânico enquanto projetar estiver em aberto.
+    let indisponiveis = resposta["indisponiveis"].as_array().unwrap();
+    if let Some(indisponivel) = indisponiveis.first() {
+        assert_eq!(indisponivel["nome"], "Gotejo setorizado");
+        assert!(!indisponivel["motivo"].as_str().unwrap().is_empty());
+        assert_eq!(opcoes.len(), 2);
+    } else {
+        assert!(opcoes.iter().any(|op| op["nome"] == "Gotejo setorizado"));
+    }
+}
+
+#[test]
+fn comparar_com_gotejo_indisponivel_retorna_sucesso() {
+    let dir = Pasta::nova();
+    for arquivo in ["geo.json", "dem.json", "demanda.json"] {
+        fs::copy(PathBuf::from(DADOS).join(arquivo), dir.0.join(arquivo)).unwrap();
+    }
+    let mut cfg: Value =
+        serde_json::from_slice(&fs::read(PathBuf::from(DADOS).join("config.json")).unwrap())
+            .unwrap();
+    cfg["catalogo_gotejo"] = json!([]);
+    dir.salvar("config.json", &cfg);
+
+    let args = ["comparar", "--dados", ".", "--projeto", PROTEGIDO];
+    let texto = dir.texto(&args);
+    assert!(texto.contains("Canhão móvel (projeto)"));
+    assert!(texto.contains("Canhão só 50 mm"));
+    assert!(texto.contains("Gotejo setorizado indisponível"));
+    assert!(texto.contains("catálogo de emissores de gotejo está vazio"));
+
+    let resposta = dir.json(&args);
+    assert_eq!(resposta["opcoes"].as_array().unwrap().len(), 2);
+    assert_eq!(resposta["premissas"], cfg["custos"]);
+    let indisponiveis = resposta["indisponiveis"].as_array().unwrap();
+    assert_eq!(indisponiveis.len(), 1);
+    assert_eq!(indisponiveis[0]["nome"], "Gotejo setorizado");
+    assert!(indisponiveis[0]["motivo"]
+        .as_str()
+        .unwrap()
+        .contains("catálogo"));
+
+    dir.falha(
+        &["gotejo", "--dados", ".", "--projeto", PROTEGIDO, "--json"],
+        "Gotejo indisponível",
+    );
+}
+
+#[test]
+fn comparar_e_gotejo_rejeitam_argumentos_invalidos() {
+    let dir = Pasta::nova();
+    for (comando, opcao, valor) in [
+        ("comparar", "--cenario", "base"),
+        ("comparar", "--ciclo", "0"),
+        ("comparar", "--gasolina", "NaN"),
+        ("comparar", "--hora", "-1"),
+        ("comparar", "--safras", "0"),
+        ("gotejo", "--espacamento", "0"),
+        ("gotejo", "--espacamento", "inf"),
+        ("gotejo", "--rotacao-max", "1.5"),
+        ("gotejo", "--emissor", "0"),
+        ("gotejo", "--emissor", "999"),
+    ] {
+        let parametro = format!("{opcao}={valor}");
+        dir.falha(
+            &[
+                comando,
+                "--dados",
+                DADOS,
+                "--projeto",
+                PROTEGIDO,
+                &parametro,
+                "--json",
+            ],
+            opcao,
+        );
+    }
+}
+
+#[test]
 #[ignore = "depende de hidráulica+lâmina"]
 fn simular_mostra_metricas_e_horas_por_dia() {
     let dir = Pasta::nova();

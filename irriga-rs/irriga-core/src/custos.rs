@@ -77,13 +77,32 @@ pub struct CustoOpcao {
 }
 
 /// Contas simples (sem juros): ver campos de `CustoOpcao`. trabalho_h = trocas·horas_por_troca + horas_fixas.
-pub fn avaliar(_op: &Opcao, _pr: &Premissas) -> CustoOpcao {
-    todo!("Codex K")
+pub fn avaliar(op: &Opcao, pr: &Premissas) -> CustoOpcao {
+    let combustivel_r_safra = op.combustivel_l_safra * pr.preco_gasolina_l;
+    let trabalho_h_safra = op.trocas_safra * op.horas_por_troca + op.horas_fixas_safra;
+    let trabalho_r_safra = trabalho_h_safra * pr.valor_hora_trabalho;
+    let operacional_safra = op.reposicao_por_safra + combustivel_r_safra + trabalho_r_safra;
+    let safras = f64::from(pr.safras_horizonte);
+    let total_horizonte = op.compra + operacional_safra * safras;
+    CustoOpcao {
+        nome: op.nome.clone(),
+        compra: op.compra,
+        combustivel_r_safra,
+        trabalho_h_safra,
+        trabalho_r_safra,
+        operacional_safra,
+        total_horizonte,
+        por_safra: total_horizonte / safras,
+        horas_bomba_dia_pico: op.horas_bomba_dia_pico,
+        obs: op.obs.clone(),
+    }
 }
 
 /// Avalia todas e ordena pelo `total_horizonte` crescente (a mais barata primeiro).
-pub fn comparar(_ops: &[Opcao], _pr: &Premissas) -> Vec<CustoOpcao> {
-    todo!("Codex K")
+pub fn comparar(ops: &[Opcao], pr: &Premissas) -> Vec<CustoOpcao> {
+    let mut custos: Vec<_> = ops.iter().map(|op| avaliar(op, pr)).collect();
+    custos.sort_by(|a, b| a.total_horizonte.total_cmp(&b.total_horizonte));
+    custos
 }
 
 /// Opção "canhão" a partir de uma simulação (`crate::simular`):
@@ -95,12 +114,69 @@ pub fn comparar(_ops: &[Opcao], _pr: &Premissas) -> Vec<CustoOpcao> {
 ///   se projeto.fixo_por_posicao, trocas = regas × nº de canhões × 0,2 (só abrir/fechar registro → usar
 ///   horas_por_troca_registro);
 /// - horas_bomba_dia_pico = resultado.horas_por_rega × pico_liquido / (lâmina bruta × eficiência média).
-pub fn opcao_canhao(_d: &Dados, _projeto: &Projeto, _r: &Resultado, _pr: &Premissas, _nome: &str) -> Opcao {
-    todo!("Codex K")
+pub fn opcao_canhao(
+    d: &Dados,
+    projeto: &Projeto,
+    r: &Resultado,
+    pr: &Premissas,
+    nome: &str,
+) -> Opcao {
+    let demanda = &d.demanda;
+    let lamina_liquida_por_rega = demanda.lamina_bruta_mm * demanda.eficiencia_media;
+    let regas = demanda.necessidade_liquida_mm(&pr.cenario, pr.ciclo_dias_silagem)
+        / lamina_liquida_por_rega;
+    let pico = demanda.pico_liquido_mm_dia(&pr.cenario, pr.ciclo_dias_silagem);
+    let (trocas_por_posicao, horas_por_troca) = if projeto.fixo_por_posicao {
+        (0.2, pr.horas_por_troca_registro)
+    } else {
+        (1.0, pr.horas_por_troca_canhao)
+    };
+
+    let pressao_minima = d.cfg.movel.pressao_minima_aceita_mca;
+    let abaixo_da_pressao = r
+        .canhoes
+        .iter()
+        .filter(|c| c.p_mca < pressao_minima)
+        .count();
+    let mut obs = Vec::new();
+    if abaixo_da_pressao > 0 {
+        obs.push(format!(
+            "{abaixo_da_pressao} de {} posições operam abaixo da pressão mínima de {pressao_minima:.2} mca.",
+            r.canhoes.len()
+        ));
+    }
+
+    Opcao {
+        nome: nome.into(),
+        compra: r.materiais.total_sem_opcionais(),
+        reposicao_por_safra: 0.0,
+        combustivel_l_safra: regas * r.gasolina_l_por_rega,
+        trocas_safra: regas * projeto.canhoes.len() as f64 * trocas_por_posicao,
+        horas_por_troca,
+        horas_fixas_safra: 0.0,
+        horas_bomba_dia_pico: r.horas_por_rega * pico / lamina_liquida_por_rega,
+        obs,
+    }
 }
 
-/// Opção "gotejo" a partir de `gotejo::projetar`: compra = materiais.total_sem_opcionais(); reposição;
-/// combustível; trocas = trocas_safra × horas_por_troca_registro; horas fixas = área_ha × horas_instalar_recolher.
-pub fn opcao_gotejo(_d: &Dados, _r: &crate::gotejo::ResultadoGotejo, _pr: &Premissas, _nome: &str) -> Opcao {
-    todo!("Codex K")
+/// Opção "gotejo" a partir de `gotejo::projetar`: compra = materiais.total_sem_opcionais().
+/// Usa a reposição, o combustível e o número de trocas do projeto de gotejo. Cada troca usa
+/// horas_por_troca_registro e as horas fixas são área_ha × horas_instalar_recolher_fita_por_ha.
+pub fn opcao_gotejo(
+    d: &Dados,
+    r: &crate::gotejo::ResultadoGotejo,
+    pr: &Premissas,
+    nome: &str,
+) -> Opcao {
+    Opcao {
+        nome: nome.into(),
+        compra: r.materiais.total_sem_opcionais(),
+        reposicao_por_safra: r.reposicao_por_safra,
+        combustivel_l_safra: r.combustivel_l_safra,
+        trocas_safra: r.trocas_safra,
+        horas_por_troca: pr.horas_por_troca_registro,
+        horas_fixas_safra: d.geo.lavoura.area() / 10_000.0 * pr.horas_instalar_recolher_fita_por_ha,
+        horas_bomba_dia_pico: r.horas_dia_pico,
+        obs: r.avisos.clone(),
+    }
 }

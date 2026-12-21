@@ -1,5 +1,6 @@
 mod edicao;
 mod gravacao;
+mod sistemas;
 
 use std::path::{Path, PathBuf};
 
@@ -9,9 +10,10 @@ use serde::Serialize;
 use serde_json::json;
 
 use edicao::{CanhaoCmd, CatalogoCmd, ProjetoCmd};
+use sistemas::{Comparacao, Gotejo};
 
 #[derive(Parser)]
-#[command(version, about = "Simula a irrigação e edita projetos de canhões")]
+#[command(version, about = "Simula a irrigação, compara custos e edita projetos")]
 struct Cli {
     #[arg(long, global = true, help = "Emite a resposta em JSON")]
     json: bool,
@@ -30,6 +32,10 @@ enum Comando {
     },
     /// Lista os materiais a comprar.
     Compra(EntradaSimulacao),
+    /// Compara o custo de sistemas de irrigação ao longo de várias safras.
+    Comparar(Comparacao),
+    /// Dimensiona o gotejo setorizado a partir da posição da bomba.
+    Gotejo(Gotejo),
     /// Consulta e edita os modelos de canhão.
     Catalogo {
         #[command(subcommand)]
@@ -73,6 +79,8 @@ fn executar(cli: Cli) -> Result<(), String> {
         Comando::Canhao { comando } => edicao::canhao(comando, cli.json),
         Comando::Simular { entrada, vento } => relatorio_simulacao(entrada, vento, cli.json),
         Comando::Compra(entrada) => relatorio_compra(entrada, cli.json),
+        Comando::Comparar(opcoes) => sistemas::comparar(opcoes, cli.json),
+        Comando::Gotejo(opcoes) => sistemas::gotejo(opcoes, cli.json),
     }
 }
 
@@ -140,6 +148,20 @@ fn imprimir_totais(materiais: &Materiais) {
     );
 }
 
+fn imprimir_itens(materiais: &Materiais) {
+    for item in &materiais.itens {
+        println!(
+            "{} × {} a R$ {:.2} = R$ {:.2} · {}",
+            item.quantidade,
+            item.item,
+            item.preco_unit,
+            item.total(),
+            item.obs
+        );
+    }
+    imprimir_totais(materiais);
+}
+
 fn relatorio_simulacao(entrada: EntradaSimulacao, vento: bool, json: bool) -> Result<(), String> {
     let (dados, projeto) = entrada.carregar()?;
     let turno = dados.demanda.turno_rega_dias;
@@ -192,16 +214,6 @@ fn relatorio_compra(entrada: EntradaSimulacao, json: bool) -> Result<(), String>
             "Tubulação · {:.2} m de 50 mm · {:.2} m de 75 mm",
             m.cano_50_m, m.cano_75_m
         );
-        for item in &m.itens {
-            println!(
-                "{} × {} a R$ {:.2} = R$ {:.2} · {}",
-                item.quantidade,
-                item.item,
-                item.preco_unit,
-                item.total(),
-                item.obs
-            );
-        }
-        imprimir_totais(m);
+        imprimir_itens(m);
     })
 }
