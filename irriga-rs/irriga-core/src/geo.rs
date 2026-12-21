@@ -29,6 +29,12 @@ impl Poligono {
         }
         dentro
     }
+    /// Área (m²) pela fórmula do laço (shoelace).
+    pub fn area(&self) -> f64 {
+        let p = &self.0;
+        let n = p.len();
+        (0..n).map(|i| { let j = (i + 1) % n; p[i][0] * p[j][1] - p[j][0] * p[i][1] }).sum::<f64>().abs() / 2.0
+    }
     pub fn limites(&self) -> (f64, f64, f64, f64) {
         let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
         for p in &self.0 {

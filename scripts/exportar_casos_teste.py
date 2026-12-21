@@ -60,9 +60,21 @@ with rasterio.open(DADOS / "dem_utm.tif") as r:
              "(como rasterio.sample). O Python arredonda x e y para metro inteiro ANTES de amostrar (round).",
         valores=[[round(v, 4) for v in linha] for linha in a]))
 dem = S.demanda
+import csv  # noqa: E402
+_cal = [r for r in csv.DictReader(open(RAIZ / "saidas" / "calendario_rega.csv", encoding="utf-8"))
+        if r["plantio"] == dem.get("plantio_projeto", "02-25")]
+_fases = {}
+for r in _cal:
+    _fases.setdefault(r["cenario"], []).append(dict(
+        fase=r["fase"], inicio=r["inicio"], dias=int(r["dias"]), kc=float(r["kc_medio"]),
+        etc_mm_dia=float(r["etc_mm_dia"]), chuva_ef_mm_dia=float(r["chuva_ef_mm_dia"])))
 gravar("dados/demanda.json", dict(turno_rega_dias=dem["turno_rega_dias"]["base"],
                                   etc_projeto_mm_dia=dem["etc_projeto_mm_dia"],
-                                  eficiencia_media=S.EF, lamina_bruta_mm=S.LAMINA))
+                                  eficiencia_media=S.EF, lamina_bruta_mm=S.LAMINA,
+                                  plantio=dem.get("plantio_projeto", "02-25"),
+                                  fases=_fases,
+                                  nota_fases="saidas/calendario_rega.csv (FAO-56, normais INMET). Necessidade "
+                                             "líquida do dia = max(0, etc − chuva_ef). Sem eficiência do sistema."))
 img, ext = S.satelite_utm()
 Image.fromarray(np.ascontiguousarray(img[::-1])).save(OUT / "dados" / "satelite.png")
 gravar("dados/satelite.json", dict(arquivo="satelite.png", extensao_utm=list(map(float, ext)),

@@ -7,8 +7,10 @@
 //! Referência numérica: implementação Python em `scripts/` → casos em `testes/casos/*.json`
 //! (gerados por `scripts/exportar_casos_teste.py`). Cada valor do config tem origem marcada no YAML.
 pub mod config;
+pub mod custos;
 pub mod emissor;
 pub mod geo;
+pub mod gotejo;
 pub mod hidraulica;
 pub mod lamina;
 pub mod materiais;
@@ -31,6 +33,49 @@ pub struct Demanda {
     pub etc_projeto_mm_dia: f64,
     pub eficiencia_media: f64,
     pub lamina_bruta_mm: f64,
+    /// fases da cultura por cenário ("otimista", "pessimista") – ver testes/dados/demanda.json
+    #[serde(default)]
+    pub fases: std::collections::BTreeMap<String, Vec<Fase>>,
+}
+
+/// Uma fase da cultura (FAO-56) com consumo e chuva efetiva médios.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Fase {
+    pub fase: String,
+    pub dias: u32,
+    pub etc_mm_dia: f64,
+    pub chuva_ef_mm_dia: f64,
+}
+
+impl Demanda {
+    /// Lâmina LÍQUIDA a repor na safra (mm), somando max(0, etc − chuva) dia a dia até `ciclo_dias`
+    /// (ex.: ~100 dias para silagem, que é colhida antes da maturação). Cenário ausente → 0.
+    pub fn necessidade_liquida_mm(&self, cenario: &str, ciclo_dias: u32) -> f64 {
+        let mut resto = ciclo_dias;
+        let mut total = 0.0;
+        for f in self.fases.get(cenario).into_iter().flatten() {
+            let d = f.dias.min(resto);
+            total += (f.etc_mm_dia - f.chuva_ef_mm_dia).max(0.0) * d as f64;
+            resto -= d;
+            if resto == 0 {
+                break;
+            }
+        }
+        total
+    }
+    /// Pico de necessidade líquida diária (mm/dia) até `ciclo_dias` – dimensiona a vazão e as horas/dia.
+    pub fn pico_liquido_mm_dia(&self, cenario: &str, ciclo_dias: u32) -> f64 {
+        let mut resto = ciclo_dias;
+        let mut pico: f64 = 0.0;
+        for f in self.fases.get(cenario).into_iter().flatten() {
+            if resto == 0 {
+                break;
+            }
+            pico = pico.max(f.etc_mm_dia - f.chuva_ef_mm_dia);
+            resto -= f.dias.min(resto);
+        }
+        pico.max(0.0)
+    }
 }
 
 /// Pacote de dados do sítio (pasta com config.json, geo.json, dem.json, demanda.json).

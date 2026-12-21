@@ -77,3 +77,23 @@ fn rede_vazia() {
     assert_eq!(r.pontos.len(), 1);
     assert!(r.trechos.is_empty() && r.canhoes.is_empty());
 }
+
+#[test]
+fn rotacao_leis_de_afinidade() {
+    let d = dados();
+    for q in [0.0, 10.0, 20.0, 30.0] {
+        perto(h::curva_bomba_rotacao(&d.cfg, q, 1.0), h::curva_bomba(&d.cfg, q), 1e-9, "n=1 igual à curva");
+    }
+    // shutoff escala com n²
+    perto(h::curva_bomba_rotacao(&d.cfg, 0.0, 0.6), d.cfg.bomba.h0_mca * 0.36, 1e-9, "H0·n²");
+    // inverso
+    let n = h::rotacao_para(&d.cfg, 9.5, 18.0);
+    perto(h::curva_bomba_rotacao(&d.cfg, 9.5, n), 18.0, 1e-9, "rotacao_para");
+    // ponto genérico com sistema = 5 + 0,05·Q² na rotação 0,7
+    let (q, hh) = h::ponto_operacao_curva(&d.cfg, 0.7, |q| 5.0 + 0.05 * q * q);
+    perto(hh, 5.0 + 0.05 * q * q, 1e-6, "equilíbrio");
+    assert!(q > 0.0 && q < d.cfg.bomba.qmax_m3h * 0.7);
+    // sistema impossível
+    assert_eq!(h::ponto_operacao_curva(&d.cfg, 0.5, |_| 100.0).0, 0.0);
+    perto(h::consumo_l_h(&d.cfg, 1.0), d.cfg.bomba.consumo_l_kwh.media(), 1e-12, "consumo");
+}

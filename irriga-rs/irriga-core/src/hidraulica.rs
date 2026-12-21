@@ -28,6 +28,46 @@ pub fn curva_bomba(cfg: &Config, q_m3h: f64) -> f64 {
     bomba.h0_mca * (1.0 - (q_m3h / bomba.qmax_m3h).powi(2))
 }
 
+/// [ESTIMATIVA] Curva da bomba com o motor desacelerado (leis de afinidade, rotação relativa n = rpm/rpm_max):
+/// H(Q, n) = H0·n²·(1 − (Q/(Qmax·n))²) = H0·n² − H0·(Q/Qmax)².  Com n = 1 é igual a `curva_bomba`.
+pub fn curva_bomba_rotacao(cfg: &Config, q_m3h: f64, n: f64) -> f64 {
+    let b = &cfg.bomba;
+    b.h0_mca * n * n - b.h0_mca * (q_m3h / b.qmax_m3h).powi(2)
+}
+
+/// Rotação relativa mínima para a bomba entregar `q_m3h` com altura `h_mca` (inverso da curva acima).
+/// Pode passar de 1,0: aí a bomba não consegue (o chamador deve checar `n <= 1`).
+pub fn rotacao_para(cfg: &Config, q_m3h: f64, h_mca: f64) -> f64 {
+    let b = &cfg.bomba;
+    ((h_mca + b.h0_mca * (q_m3h / b.qmax_m3h).powi(2)) / b.h0_mca).sqrt()
+}
+
+/// Ponto de operação genérico na rotação n: acha Q com curva_bomba_rotacao(Q, n) = h_sistema(Q) (bissecção,
+/// 80 iterações em [0,01; Qmax·n − 0,01]). `h_sistema` deve ser crescente em Q e incluir TUDO que a bomba
+/// precisa vencer (sucção, desnível, perdas, pressão no emissor). Devolve (Q, H). Sem solução → (0, H0·n²).
+pub fn ponto_operacao_curva(cfg: &Config, n: f64, h_sistema: impl Fn(f64) -> f64) -> (f64, f64) {
+    let (mut lo, mut hi) = (0.01, cfg.bomba.qmax_m3h * n - 0.01);
+    if hi <= lo || curva_bomba_rotacao(cfg, lo, n) < h_sistema(lo) {
+        return (0.0, cfg.bomba.h0_mca * n * n);
+    }
+    for _ in 0..80 {
+        let q = (lo + hi) / 2.0;
+        if curva_bomba_rotacao(cfg, q, n) > h_sistema(q) {
+            lo = q;
+        } else {
+            hi = q;
+        }
+    }
+    let q = (lo + hi) / 2.0;
+    (q, curva_bomba_rotacao(cfg, q, n))
+}
+
+/// Consumo de combustível (L/h) para uma potência no eixo: kW × média de bomba.consumo_L_kWh [ESTIMATIVA].
+/// Medição de campo (config bomba.consumo_medido_L_h = 0,5 L/h com o motor desacelerado) confere com ~1 kW.
+pub fn consumo_l_h(cfg: &Config, potencia_eixo_kw: f64) -> f64 {
+    potencia_eixo_kw * cfg.bomba.consumo_l_kwh.media()
+}
+
 /// Sucção: J·L (Hazen-Williams, diâmetro da sucção) + (K_pé + K_curvas)·v²/2g.
 pub fn perdas_succao(cfg: &Config, q_m3h: f64) -> f64 {
     let succao = &cfg.succao;

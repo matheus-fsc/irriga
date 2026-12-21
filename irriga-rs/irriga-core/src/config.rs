@@ -19,6 +19,13 @@ pub struct Config {
     pub precos: Precos,
     pub solo: Solo,
     pub catalogo_canhoes: Vec<ModeloEmissor>,
+    #[serde(default)]
+    pub catalogo_gotejo: Vec<crate::gotejo::EmissorLinear>,
+    /// preços de itens de baixa pressão (chave → R$), ver config.yaml
+    #[serde(default)]
+    pub precos_baixa_pressao: HashMap<String, f64>,
+    #[serde(default)]
+    pub custos: Option<crate::custos::Premissas>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -68,6 +75,8 @@ pub struct Bomba {
     pub potencia_motor_cv: f64,
     pub perda_altitude_por_300m: f64,
     pub fator_continuo: f64,
+    #[serde(default, rename = "consumo_medido_L_h")]
+    pub consumo_medido_l_h: Option<f64>,
     #[serde(rename = "consumo_L_kWh")]
     pub consumo_l_kwh: Cenarios,
 }
@@ -112,6 +121,7 @@ pub struct Movel {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Precos {
+    pub registro_esfera_75: f64,
     pub te_50: f64,
     pub registro_esfera_50: f64,
     pub adaptador_rosca: f64,
