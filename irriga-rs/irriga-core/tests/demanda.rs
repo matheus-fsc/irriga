@@ -10,7 +10,7 @@ fn necessidade_da_safra() {
     let area = d.geo.lavoura.area();
     assert!((area - 14_500.0).abs() < 600.0, "área {area}");
     let mm = dm.necessidade_liquida_mm("otimista", 125);
-    let esperado = (0.86 * 35.0 + (2.91 - 0.54) * 40.0 + (1.6 - 0.01) * 30.0) as f64;
+    let esperado = 0.86 * 35.0 + (2.91 - 0.54) * 40.0 + (1.6 - 0.01) * 30.0;
     perto(mm, esperado, 1e-6, "otimista 125 d");
     // silagem ~100 d: a fase final entra só 5 dias
     let mm100 = dm.necessidade_liquida_mm("otimista", 100);

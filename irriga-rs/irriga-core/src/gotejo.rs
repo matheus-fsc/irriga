@@ -65,6 +65,14 @@ pub struct OpcoesGotejo {
     pub ciclo_dias: u32,
     /// "otimista" | "pessimista"
     pub cenario: String,
+    /// turno de rega de cada setor (dias) [ESTIMATIVA]: solo argiloso segura água → cada setor é regado
+    /// a cada ~3 dias por mais tempo, em vez de todo dia por pouco tempo (menos viradas de registro)
+    #[serde(default = "turno_padrao")]
+    pub turno_dias: f64,
+}
+
+fn turno_padrao() -> f64 {
+    3.0
 }
 
 impl OpcoesGotejo {
@@ -86,6 +94,7 @@ impl OpcoesGotejo {
             horas_max_dia: 8.0,
             ciclo_dias: custos.ciclo_dias_silagem,
             cenario: custos.cenario,
+            turno_dias: turno_padrao(),
         }
     }
 }
@@ -485,20 +494,14 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
         .map(|s| s.area_m2 * pico_bruto_mm_dia / 1000.0 / s.vazao_m3h)
         .sum();
     let combustivel_l_safra = hid.iter().map(|h| h.combustivel_l_h * h.horas_safra).sum();
-    // Uma operação de registro por setor em cada dia com déficit de água.
-    let mut dias_restantes = op.ciclo_dias;
-    let mut dias_irrigados = 0;
-    for fase in d.demanda.fases.get(&op.cenario).into_iter().flatten() {
-        let dias = dias_restantes.min(fase.dias);
-        if fase.etc_mm_dia > fase.chuva_ef_mm_dia {
-            dias_irrigados += dias;
-        }
-        dias_restantes -= dias;
-    }
-    let trocas_dia_pico = if pico_bruto_mm_dia > 0.0 {
-        setores.len() as f64
+    // Cada setor é regado a cada `turno_dias`, repondo pico × turno; cada rega de setor = 1 virada de registro.
+    let turno = op.turno_dias.max(1.0);
+    let lamina_por_rega_mm = pico_bruto_mm_dia * turno;
+    let (trocas_dia_pico, trocas_safra) = if lamina_por_rega_mm > 0.0 {
+        let n = setores.len() as f64;
+        (n / turno, n * (lamina_bruta_safra_mm / lamina_por_rega_mm).ceil())
     } else {
-        0.0
+        (0.0, 0.0)
     };
 
     let mut avisos = Vec::new();
@@ -528,7 +531,7 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
         horas_dia_pico,
         combustivel_l_safra,
         trocas_dia_pico,
-        trocas_safra: dias_irrigados as f64 * trocas_dia_pico,
+        trocas_safra,
         materiais,
         reposicao_por_safra,
         avisos,
