@@ -2,7 +2,8 @@
 //!
 //! Contrato entre os módulos (quem implementa):
 //! - `config`, `geo`, `projeto`, `materiais`, `simular` (este arquivo) – Claude
-//! - `hidraulica` – Codex A          - `lamina` – Codex B          - `emissor` (tabelas) – Codex D
+//! - `hidraulica` – Codex A; `lamina` – Codex B; `emissor` (tabelas) – Codex D
+//!
 //! Referência numérica: implementação Python em `scripts/` → casos em `testes/casos/*.json`
 //! (gerados por `scripts/exportar_casos_teste.py`). Cada valor do config tem origem marcada no YAML.
 pub mod config;
