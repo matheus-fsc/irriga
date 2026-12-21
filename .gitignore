@@ -1,0 +1,17 @@
+# ambiente e compilação
+.venv/
+__pycache__/
+target/
+*.pyc
+# dados de terceiros (direitos dos autores/fabricantes) – ver dados/referencias/LEIA-ME.md
+dados/referencias/*/
+dados/fabricantes/
+dados/satelite/
+# dados pessoais / localização exata do produtor
+dados/kml_original_copia.kml
+# grandes e regeneráveis pelos scripts
+dados/curvas.geojson
+dados/*.npy
+dados/*.npz
+dados/dem_recorte_original.tif
+dados/epanet_tmp.inp
