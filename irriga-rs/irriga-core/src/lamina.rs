@@ -2,7 +2,8 @@
 //!
 //! DONO: Codex B. Referência EXATA: scripts/simulador.py (setor_auto, carimbo, e as métricas dentro de
 //! simular). Testes: tests/lamina.rs e tests/projetos.rs. Não mude as assinaturas públicas sem combinar.
-use crate::geo::{Grade, Poligono};
+use crate::geo::{round_py, Grade, Poligono};
+use std::f64::consts::PI;
 
 /// Maior arco de direções com ≥ 70 % dos pontos dentro da lavoura (mín. `angmin` graus).
 /// Entradas em MEIO METRO já arredondadas (xr = round(2x) …), igual ao Python (que usa cache).
@@ -10,8 +11,56 @@ use crate::geo::{Grade, Poligono};
 /// Todos bons ou nenhum → (0, 360). Senão: rotaciona a partir do 1º ruim, acha a maior sequência de bons;
 /// ini = ângulo do início − 2,5; larg = 5·comprimento; larg ≥ 300 → (0, 360); larg < angmin → abre
 /// simetricamente até angmin. ini em [0, 360). angmin ≥ 360 → (0, 360) direto.
-pub fn setor_auto(_lavoura: &Poligono, _xr: i64, _yr: i64, _rr: i64, _angmin: f64) -> (f64, f64) {
-    todo!("Codex B")
+pub fn setor_auto(lavoura: &Poligono, xr: i64, yr: i64, rr: i64, angmin: f64) -> (f64, f64) {
+    if angmin >= 360.0 || lavoura.0.is_empty() {
+        return (0.0, 360.0);
+    }
+
+    const N_ANGULOS: usize = 72;
+    const PASSO_GRAUS: f64 = 5.0;
+    let (x, y, r) = (xr as f64 / 2.0, yr as f64 / 2.0, rr as f64 / 2.0);
+    let raio_inicial = 0.15 * r;
+    let passo_raio = (r - raio_inicial) / 9.0;
+    let mut raios: [f64; 10] = std::array::from_fn(|i| raio_inicial + i as f64 * passo_raio);
+    raios[9] = r; // O linspace inclui o extremo final exato.
+
+    let bons: [bool; N_ANGULOS] = std::array::from_fn(|i| {
+        let (sen, cos) = (i as f64 * PASSO_GRAUS).to_radians().sin_cos();
+        raios
+            .iter()
+            .filter(|&&raio| lavoura.contem(x + cos * raio, y + sen * raio))
+            .count()
+            >= 7
+    });
+    let Some(primeiro_ruim) = bons.iter().position(|&bom| !bom) else {
+        return (0.0, 360.0);
+    };
+
+    let (mut melhor_inicio, mut melhor_tamanho, mut tamanho) = (0, 0, 0);
+    let rotacao = bons[primeiro_ruim..].iter().chain(&bons[..primeiro_ruim]);
+    for (i, &bom) in rotacao.enumerate() {
+        if bom {
+            tamanho += 1;
+            if tamanho > melhor_tamanho {
+                melhor_inicio = i + 1 - tamanho;
+                melhor_tamanho = tamanho;
+            }
+        } else {
+            tamanho = 0;
+        }
+    }
+
+    let mut larg = melhor_tamanho as f64 * PASSO_GRAUS;
+    if larg == 0.0 || larg >= 300.0 {
+        return (0.0, 360.0);
+    }
+
+    let mut ini = ((melhor_inicio + primeiro_ruim) % N_ANGULOS) as f64 * PASSO_GRAUS - 2.5;
+    if larg < angmin {
+        ini -= (angmin - larg) / 2.0;
+        larg = angmin;
+    }
+    (ini.rem_euclid(360.0), larg)
 }
 
 /// Mapa de lâmina na grade (valores por célula, mesma indexação de `Grade::dentro`).
@@ -22,7 +71,9 @@ pub struct Mapa {
 
 impl Mapa {
     pub fn zeros(g: &Grade) -> Self {
-        Mapa { valores: vec![0.0; g.nx * g.ny] }
+        Mapa {
+            valores: vec![0.0; g.nx * g.ny],
+        }
     }
 }
 
@@ -41,9 +92,77 @@ pub struct Vento {
 /// ((deg(atan2(dy,dx)) mod 360 − ini) mod 360) ≤ larg (mod = rem_euclid) quando larg < 359,9;
 /// sub = f/Σf·Q·t_rel; recorte nas bordas da grade. Σf = 0 → devolve 0 sem somar.
 #[allow(clippy::too_many_arguments)]
-pub fn carimbo(_mapa: &mut Mapa, _g: &Grade, _x: f64, _y: f64, _r: f64, _q: f64, _ini: f64, _larg: f64,
-               _vento: Option<Vento>) -> f64 {
-    todo!("Codex B")
+pub fn carimbo(
+    mapa: &mut Mapa,
+    g: &Grade,
+    mut x: f64,
+    mut y: f64,
+    r: f64,
+    q: f64,
+    ini: f64,
+    larg: f64,
+    vento: Option<Vento>,
+) -> f64 {
+    if let Some(v) = vento {
+        let d = v.desloc_frac_raio * r;
+        let (sen, cos) = v.para_onde_graus.to_radians().sin_cos();
+        x += d * cos;
+        y += d * sen;
+    }
+
+    let n = (r * 1.05).ceil() as isize;
+    if n < 0 {
+        return 0.0; // O intervalo de amostragem do Python fica vazio.
+    }
+    let ci = round_py(x - g.x0) as isize;
+    let ri = round_py(y - g.y0) as isize;
+    let dx_centro = ci as f64 + g.x0 - x;
+    let dy_centro = ri as f64 + g.y0 - y;
+    let lado = (2 * n + 1) as usize;
+    let setor_parcial = larg < 359.9;
+    let mut pesos = vec![0.0; lado * lado];
+    let mut soma = 0.0;
+
+    for (lin, linha) in pesos.chunks_exact_mut(lado).enumerate() {
+        let dy = (lin as isize - n) as f64 + dy_centro;
+        let dy2 = dy * dy;
+        for (col, peso) in linha.iter_mut().enumerate() {
+            let dx = (col as isize - n) as f64 + dx_centro;
+            let f = (1.0 - (dx * dx + dy2).sqrt() / r).max(0.0);
+            if f > 0.0
+                && (!setor_parcial || {
+                    let angulo = dy.atan2(dx).to_degrees().rem_euclid(360.0);
+                    (angulo - ini).rem_euclid(360.0) <= larg
+                })
+            {
+                *peso = f;
+                soma += f;
+            }
+        }
+    }
+    if soma == 0.0 {
+        return 0.0;
+    }
+
+    // Normaliza o padrão inteiro, inclusive a parte que cai além da grade.
+    let t_rel = area_setor(r, larg) / q;
+    let (c_base, r_base) = (ci - n, ri - n);
+    let (c0, c1) = (c_base.max(0), (ci + n + 1).min(g.nx as isize));
+    let (r0, r1) = (r_base.max(0), (ri + n + 1).min(g.ny as isize));
+    if c0 < c1 {
+        let largura = (c1 - c0) as usize;
+        for lin in r0..r1 {
+            let destino = lin as usize * g.nx + c0 as usize;
+            let origem = (lin - r_base) as usize * lado + (c0 - c_base) as usize;
+            for (valor, &peso) in mapa.valores[destino..destino + largura]
+                .iter_mut()
+                .zip(&pesos[origem..origem + largura])
+            {
+                *valor += peso / soma * q * t_rel;
+            }
+        }
+    }
+    t_rel
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize)]
@@ -59,9 +178,44 @@ pub struct Metricas {
 }
 
 /// Métricas dentro da lavoura (igual ao Python): média = 0 → {cuc 0, du 0, seca 1, fora 0}.
-/// DU = média do ¼ menor (n/4 por divisão inteira) / média.
-pub fn metricas(_mapa: &Mapa, _g: &Grade) -> Metricas {
-    todo!("Codex B")
+/// DU = média do ¼ menor (n/4 por divisão inteira) / média. Com média positiva e menos de quatro
+/// células dentro da lavoura, o quarto inferior é vazio e a DU é NaN, como no NumPy.
+pub fn metricas(mapa: &Mapa, g: &Grade) -> Metricas {
+    let mut dentro = Vec::new();
+    let mut soma_fora = 0.0;
+    for (&valor, &na_lavoura) in mapa.valores.iter().zip(&g.dentro) {
+        if na_lavoura {
+            dentro.push(valor);
+        } else {
+            soma_fora += valor;
+        }
+    }
+
+    let n = dentro.len();
+    let soma_dentro = dentro.iter().sum::<f64>();
+    let media = soma_dentro / n as f64;
+    if media <= 0.0 || media.is_nan() {
+        return Metricas {
+            seca: 1.0,
+            ..Metricas::default()
+        };
+    }
+
+    // CUC de Christiansen (1942): desvio absoluto médio em relação à média.
+    let desvio = dentro.iter().map(|&d| (d - media).abs()).sum::<f64>() / n as f64;
+    let secas = dentro.iter().filter(|&&d| d < 0.5 * media).count();
+
+    // DU de Merriam & Keller (1978): média do quarto inferior sobre a média geral.
+    let n_quarto = n / 4;
+    let (quarto, _, _) = dentro.select_nth_unstable_by(n_quarto, f64::total_cmp);
+    let media_quarto = quarto.iter().sum::<f64>() / n_quarto as f64;
+
+    Metricas {
+        cuc: 1.0 - desvio / media,
+        du: media_quarto / media,
+        seca: secas as f64 / n as f64,
+        fora: soma_fora / (soma_dentro + soma_fora),
+    }
 }
 
 /// Intensidade de aplicação de UMA posição (lacuna 1: comparar com a infiltração do solo, VIB).
@@ -73,12 +227,28 @@ pub struct Intensidade {
     pub pico_mm_h: f64,
 }
 
-pub fn intensidade(_q_m3h: f64, _r_m: f64, _larg_graus: f64) -> Intensidade {
-    todo!("Codex B")
+fn area_setor(r: f64, larg: f64) -> f64 {
+    PI * (r * r) * larg / 360.0
+}
+
+pub fn intensidade(q_m3h: f64, r_m: f64, larg_graus: f64) -> Intensidade {
+    // O guia Nelson Big Gun Portable / Solid Set (§ 1.4.1) usa vazão por área × 1000.
+    // Para uma posição, usamos a área do setor e o pico do perfil triangular.
+    let media_mm_h = 1000.0 * q_m3h / area_setor(r_m, larg_graus);
+    Intensidade {
+        media_mm_h,
+        pico_mm_h: 3.0 * media_mm_h,
+    }
 }
 
 /// Situação da intensidade frente à VIB do solo: "ok" se média ≤ 0,8·VIB, "atenção" se ≤ VIB,
 /// "escoamento" se > VIB (sugere rega em ciclos ou setor maior).
-pub fn risco_escoamento(_i: &Intensidade, _vib_mm_h: f64) -> &'static str {
-    todo!("Codex B")
+pub fn risco_escoamento(i: &Intensidade, vib_mm_h: f64) -> &'static str {
+    if i.media_mm_h <= 0.8 * vib_mm_h {
+        "ok"
+    } else if i.media_mm_h <= vib_mm_h {
+        "atenção"
+    } else {
+        "escoamento"
+    }
 }
