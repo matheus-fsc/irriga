@@ -8,6 +8,9 @@ use std::{f64::consts::TAU, path::Path};
 
 use crate::tema;
 
+/// Cores dos canos (com contorno escuro por baixo).
+const COR_CANO_75: Color32 = Color32::from_rgb(245, 245, 250);
+const COR_CANO_50: Color32 = Color32::from_rgb(255, 176, 32);
 const AGUA: [Color32; 5] = [
     Color32::from_rgb(217, 242, 255),
     Color32::from_rgb(124, 196, 240),
@@ -319,27 +322,46 @@ impl MapaUi {
     }
 
     fn desenhar_rede(&self, painter: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
-        if let Some(r) = vista.resultado {
-            for trecho in &r.rede.trechos {
-                if let (Some(&a), Some(&b)) =
-                    (r.rede.pontos.get(trecho.i), r.rede.pontos.get(trecho.j))
-                {
-                    let a = camera.tela(rect, a);
-                    let b = camera.tela(rect, b);
-                    let f = if trecho.l_m > 0.0 {
-                        (trecho.l75_m / trecho.l_m).clamp(0.0, 1.0) as f32
-                    } else {
-                        0.0
-                    };
-                    let m = a.lerp(b, f);
-                    if f > 0.0 {
-                        painter.line_segment([a, m], Stroke::new(4.2, Color32::WHITE));
-                    }
-                    if f < 1.0 {
-                        painter.line_segment([m, b], Stroke::new(2.4, tema::LARANJA));
-                    }
-                }
+        let Some(r) = vista.resultado else { return };
+        let contorno = Color32::from_black_alpha(190);
+        let mut rotulos = Vec::new();
+        for trecho in &r.rede.trechos {
+            let (Some(&pa), Some(&pb)) = (r.rede.pontos.get(trecho.i), r.rede.pontos.get(trecho.j)) else {
+                continue;
+            };
+            let a = camera.tela(rect, pa);
+            let b = camera.tela(rect, pb);
+            let f = if trecho.l_m > 0.0 { (trecho.l75_m / trecho.l_m).clamp(0.0, 1.0) as f32 } else { 0.0 };
+            let m = a.lerp(b, f);
+            // contorno escuro por baixo: destaca o cano sobre o satélite e a lâmina
+            if f > 0.0 {
+                painter.line_segment([a, m], Stroke::new(7.5, contorno));
             }
+            if f < 1.0 {
+                painter.line_segment([m, b], Stroke::new(5.0, contorno));
+            }
+            if f > 0.0 {
+                painter.line_segment([a, m], Stroke::new(4.5, COR_CANO_75));
+            }
+            if f < 1.0 {
+                painter.line_segment([m, b], Stroke::new(2.6, COR_CANO_50));
+            }
+            if (b - a).length() > 70.0 {
+                let (txt, cor) = if f >= 1.0 {
+                    (format!("75 mm · {:.0} m", trecho.l75_m), COR_CANO_75)
+                } else if f <= 0.0 {
+                    (format!("50 mm · {:.0} m", trecho.l_m), COR_CANO_50)
+                } else {
+                    (format!("75: {:.0} m + 50: {:.0} m", trecho.l75_m, trecho.l_m - trecho.l75_m), COR_CANO_50)
+                };
+                rotulos.push((a.lerp(b, 0.5), txt, cor));
+            }
+        }
+        for (c, txt, cor) in rotulos {
+            let galley = painter.layout_no_wrap(txt, egui::FontId::proportional(11.0), cor);
+            let caixa = Rect::from_center_size(c, galley.size() + vec2(8.0, 4.0));
+            painter.rect(caixa, 3, Color32::from_black_alpha(200), Stroke::new(1.0, cor.gamma_multiply(0.6)), StrokeKind::Inside);
+            painter.galley(caixa.min + vec2(4.0, 2.0), galley, cor);
         }
     }
 
@@ -598,8 +620,8 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
     let itens = [
         ("Lavoura", LAVOURA),
         ("Córrego / brejo", CORREGO),
-        ("Cano 75 mm", Color32::WHITE),
-        ("Cano 50 mm", tema::LARANJA),
+        ("Cano 75 mm", COR_CANO_75),
+        ("Cano 50 mm", COR_CANO_50),
         ("Canhão", tema::VERDE),
         ("Canhão travado", tema::VERDE),
         ("Bomba", tema::AZUL),
@@ -611,7 +633,7 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
             0..=3 => {
                 p.line_segment(
                     [centro - vec2(5.0, 0.0), centro + vec2(5.0, 0.0)],
-                    Stroke::new(if i == 2 { 3.5 } else { 2.0 }, cor),
+                    Stroke::new(if i == 2 { 4.5 } else if i == 3 { 2.6 } else { 2.0 }, cor),
                 );
             }
             4 => {
