@@ -1,0 +1,56 @@
+{
+  "nome": "Nelson Big Gun 75 – taper ring 0,70\" 24°",
+  "vazao_m3h": 20.4,
+  "pressao_nominal_mca": 30.591,
+  "raio_m": 32.0,
+  "fonte": "Nelson Irrigation – Big Gun brochure 2020, tabela métrica (série 75)",
+  "tabela": {
+    "pontos": [
+      {
+        "P_mca": 17.84475,
+        "Q_m3h": 15.7,
+        "R_m": 26.0
+      },
+      {
+        "P_mca": 20.394,
+        "Q_m3h": 16.8,
+        "R_m": 27.5
+      },
+      {
+        "P_mca": 25.4925,
+        "Q_m3h": 18.7,
+        "R_m": 29.5
+      },
+      {
+        "P_mca": 30.591,
+        "Q_m3h": 20.4,
+        "R_m": 32.0
+      },
+      {
+        "P_mca": 35.6895,
+        "Q_m3h": 22.0,
+        "R_m": 34.0
+      },
+      {
+        "P_mca": 40.788,
+        "Q_m3h": 23.4,
+        "R_m": 36.0
+      },
+      {
+        "P_mca": 45.8865,
+        "Q_m3h": 24.8,
+        "R_m": 37.5
+      },
+      {
+        "P_mca": 50.985,
+        "Q_m3h": 26.1,
+        "R_m": 39.0
+      },
+      {
+        "P_mca": 56.0835,
+        "Q_m3h": 27.3,
+        "R_m": 40.5
+      }
+    ]
+  }
+}

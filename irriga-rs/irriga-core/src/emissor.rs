@@ -1,9 +1,6 @@
 //! Modelos de canhão/aspersor (catálogo) e desempenho raio × pressão.
 //!
-//! DONO: Codex D (tabelas de fabricante). Já implementado: lei de potência (igual ao Python).
-//! A FAZER (Codex D): `TabelaDesempenho` com interpolação linear em P (fora da faixa: extrapola pela
-//! lei Q = K·√P e R pela potência ajustada nos dois últimos pontos), e o uso dela em `vazao_na_pressao`,
-//! `raio_na_pressao` e `k_orificio` quando `tabela` existir. Ver testes/emissor.rs.
+//! O catálogo aceita tabelas de fabricante e modelos nominais com lei de potência.
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -46,18 +43,59 @@ fn angulo_padrao() -> f64 {
 }
 
 impl TabelaDesempenho {
-    /// Vazão interpolada na pressão P (m³/h). A FAZER (Codex D).
-    pub fn vazao(&self, _p_mca: f64) -> f64 {
-        todo!("Codex D: interpolação linear; fora da faixa Q = K·√P com K do ponto extremo")
+    /// Pontos que delimitam a pressão ou os dois pontos do extremo mais próximo.
+    fn trecho(&self, p_mca: f64) -> Option<(&PontoDesempenho, &PontoDesempenho)> {
+        let n = self.pontos.len();
+        if n < 2 {
+            return None;
+        }
+        let i = self
+            .pontos
+            .partition_point(|p| p.p_mca < p_mca)
+            .clamp(1, n - 1);
+        Some((&self.pontos[i - 1], &self.pontos[i]))
     }
-    /// Raio interpolado na pressão P (m). A FAZER (Codex D).
-    pub fn raio(&self, _p_mca: f64) -> f64 {
-        todo!("Codex D: interpolação linear; fora da faixa potência ajustada nos 2 pontos extremos")
+
+    /// Vazão (m³/h) na pressão P. Fora da faixa, usa o K do extremo mais próximo.
+    pub fn vazao(&self, p_mca: f64) -> f64 {
+        let extremo = match self.trecho(p_mca) {
+            Some((a, b)) if (a.p_mca..=b.p_mca).contains(&p_mca) => {
+                return a.q_m3h + (b.q_m3h - a.q_m3h) * fracao(p_mca, a, b);
+            }
+            Some((a, _)) if p_mca < a.p_mca => a,
+            Some((_, b)) => b,
+            None => match self.pontos.first() {
+                Some(ponto) => ponto,
+                None => return f64::NAN,
+            },
+        };
+        extremo.q_m3h * (p_mca / extremo.p_mca).sqrt()
     }
-    /// K do orifício (Q = K·√P) por mínimos quadrados em √P (reta pela origem). A FAZER (Codex D).
+
+    /// Raio (m) na pressão P. Fora da faixa, ajusta a potência nos dois pontos do extremo.
+    /// Com um único ponto, devolve seu raio, pois não há informação sobre o expoente.
+    pub fn raio(&self, p_mca: f64) -> f64 {
+        let Some((a, b)) = self.trecho(p_mca) else {
+            return self.pontos.first().map_or(f64::NAN, |p| p.r_m);
+        };
+        if (a.p_mca..=b.p_mca).contains(&p_mca) {
+            return a.r_m + (b.r_m - a.r_m) * fracao(p_mca, a, b);
+        }
+        let expoente = (b.r_m / a.r_m).ln() / (b.p_mca / a.p_mca).ln();
+        let extremo = if p_mca < a.p_mca { a } else { b };
+        extremo.r_m * (p_mca / extremo.p_mca).powf(expoente)
+    }
+
+    /// K do orifício (Q = K·√P) por mínimos quadrados em √P (reta pela origem).
     pub fn k_orificio(&self) -> f64 {
-        todo!("Codex D: K = Σ(Q·√P) / Σ(P)")
+        let numerador: f64 = self.pontos.iter().map(|p| p.q_m3h * p.p_mca.sqrt()).sum();
+        let denominador: f64 = self.pontos.iter().map(|p| p.p_mca).sum();
+        numerador / denominador
     }
+}
+
+fn fracao(p_mca: f64, a: &PontoDesempenho, b: &PontoDesempenho) -> f64 {
+    (p_mca - a.p_mca) / (b.p_mca - a.p_mca)
 }
 
 impl ModeloEmissor {

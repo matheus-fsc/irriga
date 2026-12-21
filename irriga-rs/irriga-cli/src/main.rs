@@ -1,10 +1,207 @@
-//! irriga – linha de comando. DONO: Codex D.
-//! Subcomandos previstos (todos com --json para agentes/MCP):
-//!   irriga simular  --dados <pasta> --projeto <arquivo> [--vento]   → métricas, canhões, horas, gasolina
-//!   irriga compra   --dados <pasta> --projeto <arquivo>             → lista de compra e totais
-//!   irriga catalogo --projeto <arquivo> [listar|adicionar|editar]    → modelos de emissor
-//!   irriga projeto  novo|mostrar|canhao (adicionar|mover|remover|travar|motivo) …
-fn main() {
-    eprintln!("irriga-cli: em construção (Codex D)");
-    std::process::exit(2);
+mod edicao;
+mod gravacao;
+
+use std::path::{Path, PathBuf};
+
+use clap::{Args, Parser, Subcommand};
+use irriga_core::{simular, Dados, Materiais, Projeto};
+use serde::Serialize;
+use serde_json::json;
+
+use edicao::{CanhaoCmd, CatalogoCmd, ProjetoCmd};
+
+#[derive(Parser)]
+#[command(version, about = "Simula a irrigação e edita projetos de canhões")]
+struct Cli {
+    #[arg(long, global = true, help = "Emite a resposta em JSON")]
+    json: bool,
+    #[command(subcommand)]
+    comando: Comando,
+}
+
+#[derive(Subcommand)]
+enum Comando {
+    /// Calcula a irrigação e o custo dos materiais.
+    Simular {
+        #[command(flatten)]
+        entrada: EntradaSimulacao,
+        #[arg(long, help = "Simula o vento predominante")]
+        vento: bool,
+    },
+    /// Lista os materiais a comprar.
+    Compra(EntradaSimulacao),
+    /// Consulta e edita os modelos de canhão.
+    Catalogo {
+        #[command(subcommand)]
+        comando: CatalogoCmd,
+    },
+    /// Cria ou mostra um projeto.
+    Projeto {
+        #[command(subcommand)]
+        comando: ProjetoCmd,
+    },
+    /// Edita as posições dos canhões de um projeto.
+    Canhao {
+        #[command(subcommand)]
+        comando: CanhaoCmd,
+    },
+}
+
+#[derive(Args)]
+struct EntradaSimulacao {
+    #[arg(long, value_name = "PASTA")]
+    dados: PathBuf,
+    #[arg(long, value_name = "ARQUIVO")]
+    projeto: PathBuf,
+}
+
+fn main() -> std::process::ExitCode {
+    let cli = Cli::parse();
+    match executar(cli) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(erro) => {
+            eprintln!("Erro: {erro}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn executar(cli: Cli) -> Result<(), String> {
+    match cli.comando {
+        Comando::Projeto { comando } => edicao::projeto(comando, cli.json),
+        Comando::Catalogo { comando } => edicao::catalogo(comando, cli.json),
+        Comando::Canhao { comando } => edicao::canhao(comando, cli.json),
+        Comando::Simular { entrada, vento } => relatorio_simulacao(entrada, vento, cli.json),
+        Comando::Compra(entrada) => relatorio_compra(entrada, cli.json),
+    }
+}
+
+fn carregar_projeto(arquivo: &Path) -> Result<Projeto, String> {
+    Projeto::carregar(arquivo).map_err(|erro| format!("{}: {erro}", arquivo.display()))
+}
+
+fn emitir<T: Serialize>(json: bool, valor: &T, humano: impl FnOnce()) -> Result<(), String> {
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(valor).map_err(|e| e.to_string())?
+        );
+    } else {
+        humano();
+    }
+    Ok(())
+}
+
+impl EntradaSimulacao {
+    fn carregar(&self) -> Result<(Dados, Projeto), String> {
+        let projeto = carregar_projeto(&self.projeto)?;
+        for (i, canhao) in projeto.canhoes.iter().enumerate() {
+            if projeto.modelo(&canhao.modelo).is_none() {
+                return Err(format!(
+                    "Canhão {} usa um modelo ausente do catálogo: {}.",
+                    i + 1,
+                    canhao.modelo
+                ));
+            }
+        }
+        Ok((Dados::carregar(&self.dados)?, projeto))
+    }
+}
+
+fn resumo_compra(materiais: &Materiais) -> serde_json::Value {
+    let itens: Vec<_> = materiais
+        .itens
+        .iter()
+        .map(|item| {
+            json!({
+                "item": item.item,
+                "quantidade": item.quantidade,
+                "preco_unit": item.preco_unit,
+                "total": item.total(),
+                "opcional": item.opcional(),
+                "obs": item.obs,
+            })
+        })
+        .collect();
+    json!({
+        "cano_50_m": materiais.cano_50_m,
+        "cano_75_m": materiais.cano_75_m,
+        "itens": itens,
+        "total_sem_opcionais": materiais.total_sem_opcionais(),
+        "total_com_opcionais": materiais.total(),
+    })
+}
+
+fn imprimir_totais(materiais: &Materiais) {
+    println!(
+        "Total sem opcionais R$ {:.2}\nTotal com opcionais R$ {:.2}",
+        materiais.total_sem_opcionais(),
+        materiais.total()
+    );
+}
+
+fn relatorio_simulacao(entrada: EntradaSimulacao, vento: bool, json: bool) -> Result<(), String> {
+    let (dados, projeto) = entrada.carregar()?;
+    let turno = dados.demanda.turno_rega_dias;
+    if !turno.is_finite() || turno <= 0.0 {
+        return Err("turno_rega_dias deve ser maior que zero em demanda.json.".into());
+    }
+    let r = simular(&dados, &projeto, vento);
+    let horas_por_dia = r.horas_por_rega / turno;
+    let resposta = json!({
+        "metricas": r.metricas,
+        "canhoes": r.canhoes,
+        "horas_por_rega": r.horas_por_rega,
+        "horas_por_dia": horas_por_dia,
+        "gasolina_l_por_rega": r.gasolina_l_por_rega,
+        "total_compra": r.materiais.total(),
+    });
+    emitir(json, &resposta, || {
+        let m = r.metricas;
+        println!(
+            "CUC {:.1}% · DU {:.1}% · Área seca {:.1}% · Água fora {:.1}%",
+            100.0 * m.cuc,
+            100.0 * m.du,
+            100.0 * m.seca,
+            100.0 * m.fora
+        );
+        for (i, c) in r.canhoes.iter().enumerate() {
+            println!(
+                "Canhão {} · {:.2} mca · {:.2} m³/h · raio {:.2} m · setor {:.1}° com abertura de {:.1}° · {:.2} h por rega",
+                i + 1, c.p_mca, c.q_m3h, c.r_m, c.setor_ini, c.setor_larg, c.t_h
+            );
+            println!(
+                "  Intensidade média {:.2} mm/h, pico {:.2} mm/h · risco de escoamento: {}",
+                c.intensidade.media_mm_h, c.intensidade.pico_mm_h, c.risco_escoamento
+            );
+        }
+        println!(
+            "{:.2} h por rega · {:.2} h/dia · {:.2} L de gasolina por rega",
+            r.horas_por_rega, horas_por_dia, r.gasolina_l_por_rega
+        );
+        imprimir_totais(&r.materiais);
+    })
+}
+
+fn relatorio_compra(entrada: EntradaSimulacao, json: bool) -> Result<(), String> {
+    let (dados, projeto) = entrada.carregar()?;
+    let r = simular(&dados, &projeto, false);
+    let m = &r.materiais;
+    emitir(json, &resumo_compra(m), || {
+        println!(
+            "Tubulação · {:.2} m de 50 mm · {:.2} m de 75 mm",
+            m.cano_50_m, m.cano_75_m
+        );
+        for item in &m.itens {
+            println!(
+                "{} × {} a R$ {:.2} = R$ {:.2} · {}",
+                item.quantidade,
+                item.item,
+                item.preco_unit,
+                item.total(),
+                item.obs
+            );
+        }
+        imprimir_totais(m);
+    })
 }
