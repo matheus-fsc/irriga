@@ -34,12 +34,21 @@ impl Materiais {
         self.itens.iter().map(Item::total).sum()
     }
     pub fn total_sem_opcionais(&self) -> f64 {
-        self.itens.iter().filter(|i| !i.opcional()).map(Item::total).sum()
+        self.itens
+            .iter()
+            .filter(|i| !i.opcional())
+            .map(Item::total)
+            .sum()
     }
 }
 
 fn item(nome: impl Into<String>, q: u32, p: f64, obs: impl Into<String>) -> Item {
-    Item { item: nome.into(), quantidade: q, preco_unit: p, obs: obs.into() }
+    Item {
+        item: nome.into(),
+        quantidade: q,
+        preco_unit: p,
+        obs: obs.into(),
+    }
 }
 
 pub fn materiais(cfg: &Config, projeto: &Projeto, trechos: &[Trecho]) -> Materiais {
@@ -64,25 +73,67 @@ pub fn materiais(cfg: &Config, projeto: &Projeto, trechos: &[Trecho]) -> Materia
             let precisa = if projeto.fixo_por_posicao { *q } else { 1 };
             let comprar = precisa.saturating_sub(m.ja_tem);
             if comprar > 0 {
-                itens.push(item(format!("Canhão {nome}"), comprar, m.preco, m.fonte.clone()));
+                itens.push(item(
+                    format!("Canhão {nome}"),
+                    comprar,
+                    m.preco,
+                    m.fonte.clone(),
+                ));
             }
         }
     }
     if projeto.fixo_por_posicao && n > 1 {
-        itens.push(item("Tripé para canhão", n - 1, pr.tripe_canhao, "1 por posição (1 já existe – A CONFIRMAR)"));
+        itens.push(item(
+            "Tripé para canhão",
+            n - 1,
+            pr.tripe_canhao,
+            "1 por posição (1 já existe – A CONFIRMAR)",
+        ));
     }
     let um = u32::from(n > 0);
     itens.extend([
-        item("Cano 50 mm rosca (barra 6 m)", b50, cfg.movel.preco_cano_50_rosca_barra,
-             format!("usa os {} m que já existem", exist50 as i64)),
-        item("Cano 75 mm PN40 (barra 6 m)", b75, cfg.tubos.opcoes["75"].preco_pn40, "só onde a pressão pede"),
-        item("Redução 75→50 mm", u32::from(b75 > 0), pr.adaptador_rosca, "ESTIMATIVA"),
-        item("Hidrante (tê 50 + registro + adaptador)", n, pr.te_50 + pr.registro_esfera_50 + pr.adaptador_rosca,
-             "1 por posição · ESTIMATIVA"),
-        item("Válvula de pé com crivo 2½\"", um, pr.valvula_pe_crivo, "Mercado Livre 21/12"),
+        item(
+            "Cano 50 mm rosca (barra 6 m)",
+            b50,
+            cfg.movel.preco_cano_50_rosca_barra,
+            format!("usa os {} m que já existem", exist50 as i64),
+        ),
+        item(
+            "Cano 75 mm PN40 (barra 6 m)",
+            b75,
+            cfg.tubos.opcoes["75"].preco_pn40,
+            "só onde a pressão pede",
+        ),
+        item(
+            "Redução 75→50 mm",
+            u32::from(b75 > 0),
+            pr.adaptador_rosca,
+            "ESTIMATIVA",
+        ),
+        item(
+            "Hidrante (tê 50 + registro + adaptador)",
+            n,
+            pr.te_50 + pr.registro_esfera_50 + pr.adaptador_rosca,
+            "1 por posição · ESTIMATIVA",
+        ),
+        item(
+            "Válvula de pé com crivo 2½\"",
+            um,
+            pr.valvula_pe_crivo,
+            "Mercado Livre 21/12",
+        ),
         item("Manômetro 0-10 bar", um, pr.manometro, "ESTIMATIVA"),
-        item("Válvula de alívio 2\" (opcional)", um, pr.valvula_alivio, "opcional se fechar registro devagar"),
+        item(
+            "Válvula de alívio 2\" (opcional)",
+            um,
+            pr.valvula_alivio,
+            "opcional se fechar registro devagar",
+        ),
     ]);
     itens.retain(|i| i.quantidade > 0);
-    Materiais { cano_50_m: l50, cano_75_m: l75, itens }
+    Materiais {
+        cano_50_m: l50,
+        cano_75_m: l75,
+        itens,
+    }
 }

@@ -4,7 +4,9 @@ use serde_json::Value;
 use std::path::PathBuf;
 
 pub fn testes() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("testes")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("testes")
 }
 pub fn caso(nome: &str) -> Value {
     let p = testes().join("casos").join(nome);
@@ -18,5 +20,8 @@ pub fn f(v: &Value) -> f64 {
 }
 #[track_caller]
 pub fn perto(obtido: f64, esperado: f64, tol: f64, o_que: &str) {
-    assert!((obtido - esperado).abs() <= tol, "{o_que}: obtido {obtido}, esperado {esperado} (tol {tol})");
+    assert!(
+        (obtido - esperado).abs() <= tol,
+        "{o_que}: obtido {obtido}, esperado {esperado} (tol {tol})"
+    );
 }

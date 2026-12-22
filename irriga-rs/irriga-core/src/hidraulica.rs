@@ -107,7 +107,13 @@ pub fn ponto_operacao_rotacao(
     trechos: &[(f64, f64)],
     n: f64,
 ) -> PontoOperacao {
-    let curva = |q: f64| if n == 1.0 { curva_bomba(cfg, q) } else { curva_bomba_rotacao(cfg, q, n) };
+    let curva = |q: f64| {
+        if n == 1.0 {
+            curva_bomba(cfg, q)
+        } else {
+            curva_bomba_rotacao(cfg, q, n)
+        }
+    };
     let mut inferior = 0.01;
     let mut superior = (cfg.bomba.qmax_m3h * n - 0.01).max(0.02);
     let mut q_m3h = 0.0;

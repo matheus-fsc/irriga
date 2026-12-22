@@ -33,7 +33,14 @@ impl Poligono {
     pub fn area(&self) -> f64 {
         let p = &self.0;
         let n = p.len();
-        (0..n).map(|i| { let j = (i + 1) % n; p[i][0] * p[j][1] - p[j][0] * p[i][1] }).sum::<f64>().abs() / 2.0
+        (0..n)
+            .map(|i| {
+                let j = (i + 1) % n;
+                p[i][0] * p[j][1] - p[j][0] * p[i][1]
+            })
+            .sum::<f64>()
+            .abs()
+            / 2.0
     }
     /// Intervalos de parâmetro t ∈ [0, 1] do segmento a→b que ficam DENTRO do polígono (ordenados).
     pub fn intervalos_dentro(&self, a: Pt, b: Pt) -> Vec<(f64, f64)> {
@@ -90,7 +97,11 @@ impl Linha {
             let (a, b) = (w[0], w[1]);
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
             let l2 = dx * dx + dy * dy;
-            let t = if l2 > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
+            let t = if l2 > 0.0 {
+                (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             let q = [a[0] + t * dx, a[1] + t * dy];
             let d = (q[0] - p[0]).hypot(q[1] - p[1]);
             if d < dmin {
@@ -115,7 +126,11 @@ impl Geo {
     pub fn margem_mais_proxima(&self, p: Pt) -> Pt {
         let a = self.corrego.mais_proximo(p);
         let b = self.brejo.borda().mais_proximo(p);
-        if (a[0] - p[0]).hypot(a[1] - p[1]) <= (b[0] - p[0]).hypot(b[1] - p[1]) { a } else { b }
+        if (a[0] - p[0]).hypot(a[1] - p[1]) <= (b[0] - p[0]).hypot(b[1] - p[1]) {
+            a
+        } else {
+            b
+        }
     }
 }
 
@@ -144,14 +159,26 @@ impl Grade {
                 dentro[j * nx + i] = lavoura.contem(x0 + i as f64, y0 + j as f64);
             }
         }
-        Grade { x0, y0, passo: 1.0, nx, ny, dentro }
+        Grade {
+            x0,
+            y0,
+            passo: 1.0,
+            nx,
+            ny,
+            dentro,
+        }
     }
     pub fn n_dentro(&self) -> usize {
         self.dentro.iter().filter(|d| **d).count()
     }
     /// Extensão (esquerda, direita, baixo, cima) das bordas das células.
     pub fn extensao(&self) -> (f64, f64, f64, f64) {
-        (self.x0 - 0.5, self.x0 + self.nx as f64 - 0.5, self.y0 - 0.5, self.y0 + self.ny as f64 - 0.5)
+        (
+            self.x0 - 0.5,
+            self.x0 + self.nx as f64 - 0.5,
+            self.y0 - 0.5,
+            self.y0 + self.ny as f64 - 0.5,
+        )
     }
 }
 
@@ -168,8 +195,12 @@ impl Dem {
     /// Pixel que contém (x, y) – como rasterio.sample.
     pub fn amostra(&self, x: f64, y: f64) -> f64 {
         let t = &self.transform;
-        let col = ((x - t[2]) / t[0]).floor().clamp(0.0, (self.largura - 1) as f64) as usize;
-        let lin = ((y - t[5]) / t[4]).floor().clamp(0.0, (self.altura - 1) as f64) as usize;
+        let col = ((x - t[2]) / t[0])
+            .floor()
+            .clamp(0.0, (self.largura - 1) as f64) as usize;
+        let lin = ((y - t[5]) / t[4])
+            .floor()
+            .clamp(0.0, (self.altura - 1) as f64) as usize;
         self.valores[lin][col]
     }
     /// Cota usada nos cálculos: o Python arredonda x, y para o metro (round) antes de amostrar.

@@ -120,7 +120,13 @@ impl Dados {
         let dem: Dem = ler(&p.join("dem.json"))?;
         let demanda: Demanda = ler(&p.join("demanda.json"))?;
         let grade = Grade::da_lavoura(&geo.lavoura, Self::MARGEM_GRADE_M);
-        Ok(Dados { cfg, geo, dem, demanda, grade })
+        Ok(Dados {
+            cfg,
+            geo,
+            dem,
+            demanda,
+            grade,
+        })
     }
 }
 
@@ -161,24 +167,45 @@ pub fn simular(d: &Dados, projeto: &Projeto, vento: bool) -> Resultado {
     let grade = d.grade_do_projeto(projeto);
     let grade: &Grade = &grade;
     let mut mapa = Mapa::zeros(grade);
-    let v = vento.then_some(lamina::Vento { para_onde_graus: 225.0, desloc_frac_raio: cfg.layout.vento_desloc_frac_raio });
+    let v = vento.then_some(lamina::Vento {
+        para_onde_graus: 225.0,
+        desloc_frac_raio: cfg.layout.vento_desloc_frac_raio,
+    });
     let mut setores = Vec::with_capacity(projeto.canhoes.len());
     let mut tempos = Vec::with_capacity(projeto.canhoes.len());
     for (c, h) in projeto.canhoes.iter().zip(&rede.canhoes) {
-        let angmin = projeto.modelo(&c.modelo).map(|m| m.angulo_min).unwrap_or(180.0);
+        let angmin = projeto
+            .modelo(&c.modelo)
+            .map(|m| m.angulo_min)
+            .unwrap_or(180.0);
         let (ini, larg) = if c.setor_auto {
-            lamina::setor_auto(&d.geo.lavoura, geo::round_py(c.x * 2.0) as i64, geo::round_py(c.y * 2.0) as i64,
-                               geo::round_py(h.r_m * 2.0) as i64, angmin)
+            lamina::setor_auto(
+                &d.geo.lavoura,
+                geo::round_py(c.x * 2.0) as i64,
+                geo::round_py(c.y * 2.0) as i64,
+                geo::round_py(h.r_m * 2.0) as i64,
+                angmin,
+            )
         } else {
             (c.ini, c.larg)
         };
         setores.push((ini, larg));
-        tempos.push(lamina::carimbo(&mut mapa, grade, c.x, c.y, h.r_m, h.q_m3h, ini, larg, v));
+        tempos.push(lamina::carimbo(
+            &mut mapa, grade, c.x, c.y, h.r_m, h.q_m3h, ini, larg, v,
+        ));
     }
-    let (soma, n) = mapa.valores.iter().zip(&grade.dentro).filter(|(_, dd)| **dd)
+    let (soma, n) = mapa
+        .valores
+        .iter()
+        .zip(&grade.dentro)
+        .filter(|(_, dd)| **dd)
         .fold((0.0, 0usize), |(s, n), (val, _)| (s + val, n + 1));
     let media = if n > 0 { soma / n as f64 } else { 0.0 };
-    let esc = if media > 0.0 { d.demanda.lamina_bruta_mm / media } else { 0.0 };
+    let esc = if media > 0.0 {
+        d.demanda.lamina_bruta_mm / media
+    } else {
+        0.0
+    };
     for val in &mut mapa.valores {
         *val *= esc;
     }
@@ -194,11 +221,27 @@ pub fn simular(d: &Dados, projeto: &Projeto, vento: bool) -> Resultado {
         horas += t_h;
         gas += hidraulica::potencia_eixo_kw(h.q_m3h, h.h_mca, rend) * t_h * consumo;
         canhoes.push(ResultadoCanhao {
-            q_m3h: h.q_m3h, h_mca: h.h_mca, p_mca: h.p_mca, r_m: h.r_m, setor_ini: *ini, setor_larg: *larg, t_h,
-            intensidade: i, risco_escoamento: lamina::risco_escoamento(&i, vib),
+            q_m3h: h.q_m3h,
+            h_mca: h.h_mca,
+            p_mca: h.p_mca,
+            r_m: h.r_m,
+            setor_ini: *ini,
+            setor_larg: *larg,
+            t_h,
+            intensidade: i,
+            risco_escoamento: lamina::risco_escoamento(&i, vib),
         });
     }
     let materiais = materiais::materiais(cfg, projeto, &rede.trechos);
     let area_irrigada_m2 = grade.n_dentro() as f64 * grade.passo * grade.passo;
-    Resultado { area_irrigada_m2, rede, canhoes, mapa, metricas, horas_por_rega: horas, gasolina_l_por_rega: gas, materiais }
+    Resultado {
+        area_irrigada_m2,
+        rede,
+        canhoes,
+        mapa,
+        metricas,
+        horas_por_rega: horas,
+        gasolina_l_por_rega: gas,
+        materiais,
+    }
 }

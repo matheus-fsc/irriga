@@ -49,11 +49,19 @@ pub struct Gotejo {
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..),
         help = "Número do emissor em config.json, começando em 1")]
     emissor: Option<u32>,
-    #[arg(long, value_name = "GRAUS", allow_hyphen_values = true,
-        help = "Direção das linhas (0 = leste, anti-horário). Sem ela, o programa escolhe a mais barata")]
+    #[arg(
+        long,
+        value_name = "GRAUS",
+        allow_hyphen_values = true,
+        help = "Direção das linhas (0 = leste, anti-horário). Sem ela, o programa escolhe a mais barata"
+    )]
     azimute: Option<f64>,
-    #[arg(long, value_name = "FRAÇÃO", allow_hyphen_values = true,
-        help = "Cabeceira em fração de cada linha (0,5 = meio); -1 = alimentar pela ponta. Sem ela, escolhe a mais barata")]
+    #[arg(
+        long,
+        value_name = "FRAÇÃO",
+        allow_hyphen_values = true,
+        help = "Cabeceira em fração de cada linha (0,5 = meio); -1 = alimentar pela ponta. Sem ela, escolhe a mais barata"
+    )]
     cabeceira: Option<f64>,
 }
 
@@ -93,7 +101,9 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
     premissas.preco_gasolina_l = args.gasolina.unwrap_or(premissas.preco_gasolina_l);
     premissas.valor_hora_trabalho = args.hora.unwrap_or(premissas.valor_hora_trabalho);
     premissas.safras_horizonte = args.safras.unwrap_or(premissas.safras_horizonte);
-    premissas.horas_por_troca_canhao = args.troca_canhao.unwrap_or(premissas.horas_por_troca_canhao);
+    premissas.horas_por_troca_canhao = args
+        .troca_canhao
+        .unwrap_or(premissas.horas_por_troca_canhao);
     premissas.valor_producao_r_m2 = args.valor_producao.unwrap_or(premissas.valor_producao_r_m2);
     if premissas.safras_horizonte == 0 {
         return Err("O horizonte da comparação precisa ter pelo menos uma safra. Confira config.json ou use --safras.".into());
@@ -230,7 +240,10 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
     op.espacamento_linhas_m = args.espacamento.unwrap_or(op.espacamento_linhas_m);
     op.rotacao_max = args.rotacao_max.unwrap_or(op.rotacao_max);
     op.fora.clone_from(&projeto.fora);
-    op.azimute_graus = args.azimute.or_else(|| gotejo::azimute_do_plantio(&dados, &projeto)).filter(|a| *a >= 0.0);
+    op.azimute_graus = args
+        .azimute
+        .or_else(|| gotejo::azimute_do_plantio(&dados, &projeto))
+        .filter(|a| *a >= 0.0);
     op.cabeceira = args.cabeceira.or(op.cabeceira);
     let r = projetar_gotejo(&dados, projeto.bomba, &op)
         .map_err(|erro| format!("Gotejo indisponível · {erro}"))?;
@@ -266,6 +279,7 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
         "tes": r.tes,
         "dobras": r.dobras,
         "linhas": r.linhas.len(),
+        "linhas_de_fita": r.n_linhas_fita,
         "comprimento_total_m": r.comprimento_total_m,
         "setores": setores,
         "lamina_bruta_safra_mm": r.lamina_bruta_safra_mm,
@@ -279,7 +293,8 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
     emitir(json, &resposta, || {
         println!("Gotejo setorizado · {}", op.emissor.nome);
         println!(
-            "{} linhas · {:.2} m de fita · {} setores",
+            "{} linhas de fita ({} trechos) · {:.2} m de fita · {} setores",
+            r.n_linhas_fita,
             r.linhas.len(),
             r.comprimento_total_m,
             r.setores.len()

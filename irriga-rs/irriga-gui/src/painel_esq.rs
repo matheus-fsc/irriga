@@ -173,9 +173,21 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
             e.pressao_max_mca,
             e.vida_safras
         )));
-        ui.label(tema::suave(
-            "1 linha de fita a cada 1,6 m (2 fileiras de milho a 0,8 m).",
-        ));
+        let esp = app.dados.cfg.espacamento_fileiras_m();
+        let n = app.comparacao.parametros.fileiras_por_fita.max(1);
+        let virgula = |v: f64, casas: usize| format!("{v:.casas$}").replace('.', ",");
+        ui.label(tema::suave(if n == 1 {
+            format!(
+                "1 linha de fita por fileira de milho ({} m).",
+                virgula(esp, 2)
+            )
+        } else {
+            format!(
+                "1 linha de fita a cada {} m ({n} fileiras de milho a {} m).",
+                virgula(esp * f64::from(n), 1),
+                virgula(esp, 2)
+            )
+        }));
     }
     ui.label(tema::suave(if app.comparacao.parametros.otimizar_bomba {
         "A bomba fica onde o gotejo sai mais barato na margem do córrego (desmarque no painel da direita para escolher)."
@@ -197,7 +209,7 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
         .num_columns(4)
         .spacing([10.0, 4.0])
         .show(ui, |ui| {
-            for t in ["Setor", "Fita", "Linhas", "Horas/rega"] {
+            for t in ["Setor", "Fita", "Trechos", "Horas/rega"] {
                 ui.label(tema::suave(t));
             }
             ui.end_row();

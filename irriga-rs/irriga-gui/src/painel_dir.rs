@@ -236,6 +236,17 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
     }
     ui.label(tema::suave("A fita segue a fileira do milho. \"Livre\" mostra quanto custaria se desse para virar o plantio."));
 
+    let esp = app.dados.cfg.espacamento_fileiras_m();
+    ui.label(format!("Fita no milho (fileiras a {:.2} m)", esp).replace('.', ","));
+    let par = &mut app.comparacao.parametros;
+    ui.radio_value(&mut par.fileiras_por_fita, 2, format!("1 fita a cada 2 fileiras ({:.1} m)", 2.0 * esp).replace('.', ","))
+        .on_hover_text("Comum em solo argiloso: a água espalha para os lados e molha as duas fileiras. Metade da fita.");
+    ui.radio_value(
+        &mut par.fileiras_por_fita,
+        1,
+        format!("1 fita por fileira ({:.1} m)", esp).replace('.', ","),
+    )
+    .on_hover_text("Mais uniforme, mas o dobro de fita e de conectores.");
     ui.checkbox(&mut app.comparacao.parametros.otimizar_bomba, "Procurar a melhor posição da bomba no córrego")
         .on_hover_text("Testa a margem do córrego a cada 12 m. Desmarcado: usa a bomba do projeto (arraste no mapa).");
 
@@ -264,6 +275,10 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
                 ui.label(RichText::new(b).strong());
                 ui.end_row();
             };
+            let fpf = app.comparacao.parametros.fileiras_por_fita.max(1) as usize;
+            linha("Fileiras de milho", format!("≈ {}", g.n_linhas_fita * fpf));
+            linha("Linhas de fita", format!("{}", g.n_linhas_fita));
+            linha("Trechos (conectores)", format!("{}", g.linhas.len()));
             linha("Fita", format!("{:.0} m", g.comprimento_total_m));
             linha("Setores", format!("{}", g.setores.len()));
             linha("Bomba no pico", format!("{:.1} h/dia", g.horas_dia_pico));

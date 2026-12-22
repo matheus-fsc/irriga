@@ -99,7 +99,8 @@ pub fn avaliar(op: &Opcao, pr: &Premissas) -> CustoOpcao {
     let combustivel_r_safra = op.combustivel_l_safra * pr.preco_gasolina_l;
     let trabalho_h_safra = op.trocas_safra * op.horas_por_troca + op.horas_fixas_safra;
     let trabalho_r_safra = trabalho_h_safra * pr.valor_hora_trabalho;
-    let perda_producao_r_safra = op.area_nao_irrigada_m2 * pr.valor_producao_r_m2 * pr.perda_sem_irrigar_frac;
+    let perda_producao_r_safra =
+        op.area_nao_irrigada_m2 * pr.valor_producao_r_m2 * pr.perda_sem_irrigar_frac;
     let operacional_safra =
         op.reposicao_por_safra + combustivel_r_safra + trabalho_r_safra + perda_producao_r_safra;
     let safras = f64::from(pr.safras_horizonte);

@@ -30,6 +30,8 @@ pub struct Parametros {
     pub vida_fita: f64,
     /// procurar a melhor posição da bomba para o gotejo
     pub otimizar_bomba: bool,
+    /// 1 = uma fita por fileira de milho; 2 = uma fita a cada 2 fileiras
+    pub fileiras_por_fita: u32,
 }
 
 impl Parametros {
@@ -39,6 +41,7 @@ impl Parametros {
             rotacao_lenta: 0.7,
             vida_fita: d.cfg.catalogo_gotejo.first().map_or(2.0, |e| e.vida_safras),
             otimizar_bomba: true,
+            fileiras_por_fita: 2,
         }
     }
 }
@@ -71,6 +74,8 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
         op.fora.clone_from(&projeto.fora);
         op.azimute_graus = gotejo::azimute_do_plantio(d, projeto);
         op.otimizar_bomba = par.otimizar_bomba;
+        op.espacamento_linhas_m =
+            d.cfg.espacamento_fileiras_m() * f64::from(par.fileiras_por_fita.max(1));
         op.emissor.vida_safras = par.vida_fita;
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             gotejo::projetar(d, projeto.bomba, &op)
@@ -305,8 +310,8 @@ fn tabela(ui: &mut egui::Ui, s: &Saida) {
         }
         if let Some(g) = &s.gotejo {
             ui.label(tema::suave(format!(
-                "Gotejo: {:.0} m de fita, {} setores, bomba {:.1} h/dia no pico, {:.0} L de gasolina na safra.",
-                g.comprimento_total_m, g.setores.len(), g.horas_dia_pico, g.combustivel_l_safra
+                "Gotejo: {} linhas de fita, {:.0} m de fita, {} setores, bomba {:.1} h/dia no pico, {:.0} L de gasolina na safra.",
+                g.n_linhas_fita, g.comprimento_total_m, g.setores.len(), g.horas_dia_pico, g.combustivel_l_safra
             )));
             ui.label(tema::suave(format!("Gotejo · traçado mais barato: {}", tracado(g))));
         }

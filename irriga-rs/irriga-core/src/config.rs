@@ -29,6 +29,24 @@ pub struct Config {
     /// direção das fileiras (graus, 0 = leste, anti-horário); a fita de gotejo segue a fileira
     #[serde(default)]
     pub direcao_plantio_graus: Option<f64>,
+    #[serde(default)]
+    pub cultura: Option<Cultura>,
+}
+
+/// Só o que o Rust usa da seção `cultura` do config.yaml.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Cultura {
+    /// espaçamento entre fileiras do milho (m) – 0,80 informado
+    pub espacamento_linhas_m: f64,
+}
+
+impl Config {
+    /// Espaçamento entre fileiras do plantio (m); 0,80 se o config não informar.
+    pub fn espacamento_fileiras_m(&self) -> f64 {
+        self.cultura
+            .as_ref()
+            .map_or(0.8, |c| c.espacamento_linhas_m)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -63,7 +81,10 @@ pub struct Cenarios {
 impl Cenarios {
     /// Média dos valores presentes (é o que o Python usa para consumo e eficiência).
     pub fn media(&self) -> f64 {
-        let v: Vec<f64> = [self.pessimista, self.base, self.otimista].into_iter().flatten().collect();
+        let v: Vec<f64> = [self.pessimista, self.base, self.otimista]
+            .into_iter()
+            .flatten()
+            .collect();
         v.iter().sum::<f64>() / v.len() as f64
     }
 }
@@ -141,7 +162,8 @@ pub struct Solo {
 
 impl Config {
     pub fn carregar(caminho: impl AsRef<Path>) -> Result<Self, String> {
-        let txt = std::fs::read_to_string(caminho.as_ref()).map_err(|e| format!("{}: {e}", caminho.as_ref().display()))?;
+        let txt = std::fs::read_to_string(caminho.as_ref())
+            .map_err(|e| format!("{}: {e}", caminho.as_ref().display()))?;
         serde_json::from_str(&txt).map_err(|e| format!("config.json: {e}"))
     }
     /// Diâmetro interno (mm) de uma opção de tubo ("50", "75", "100").

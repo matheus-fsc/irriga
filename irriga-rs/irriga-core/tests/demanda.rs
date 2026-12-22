@@ -14,8 +14,18 @@ fn necessidade_da_safra() {
     perto(mm, esperado, 1e-6, "otimista 125 d");
     // silagem ~100 d: a fase final entra só 5 dias
     let mm100 = dm.necessidade_liquida_mm("otimista", 100);
-    perto(mm100, esperado - (1.6 - 0.01) * 25.0, 1e-6, "otimista 100 d");
+    perto(
+        mm100,
+        esperado - (1.6 - 0.01) * 25.0,
+        1e-6,
+        "otimista 100 d",
+    );
     assert!(dm.necessidade_liquida_mm("pessimista", 100) > mm100);
     assert_eq!(dm.necessidade_liquida_mm("inexistente", 100), 0.0);
-    perto(dm.pico_liquido_mm_dia("otimista", 100), 2.91 - 0.54, 1e-9, "pico");
+    perto(
+        dm.pico_liquido_mm_dia("otimista", 100),
+        2.91 - 0.54,
+        1e-9,
+        "pico",
+    );
 }
