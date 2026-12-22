@@ -24,6 +24,7 @@ pub fn salvar(
 
     let ctx = egui::Context::default();
     let mut app = App::novo(&ctx, opcoes, dados, projeto);
+    ctx.all_styles_mut(|s| s.animation_time = 0.0);
     let [largura, altura] = TAMANHO;
     let entrada = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(

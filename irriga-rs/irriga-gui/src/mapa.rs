@@ -2,7 +2,7 @@ use egui::{
     pos2, vec2, Align2, Color32, ColorImage, FontId, Mesh, Painter, PointerButton, Pos2, Rect,
     Response, Sense, Shape, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, Vec2,
 };
-use irriga_core::{geo::Pt, Dados, Projeto, Resultado};
+use irriga_core::{geo::Pt, gotejo::ResultadoGotejo, Dados, Projeto, Resultado};
 use serde::Deserialize;
 use std::{f64::consts::TAU, path::Path};
 
@@ -89,6 +89,11 @@ pub enum AcaoMapa {
     Remover(usize),
     Mover(Alvo, Pt),
     Travado(usize),
+    /// desenho de área fora: novo vértice, fechar, cancelar
+    Vertice(Pt),
+    FecharArea,
+    CancelarArea,
+    RemoverFora(usize),
 }
 
 enum Arraste {
@@ -108,6 +113,9 @@ pub struct Vista<'a> {
     pub satelite: bool,
     pub alcance: bool,
     pub adicionar: bool,
+    /// vértices da área fora sendo desenhada (Some = modo desenho)
+    pub desenhando: Option<&'a [Pt]>,
+    pub gotejo: Option<&'a ResultadoGotejo>,
 }
 
 pub struct MapaUi {
@@ -168,7 +176,7 @@ impl MapaUi {
         let ajuste = self.extensao.ajustar(rect);
         let mut camera = self.camera.unwrap_or(ajuste);
         // atalhos de teclado (só quando nenhum campo de texto está com o foco): + / − / 0
-        if !ui.ctx().egui_wants_keyboard_input() {
+        if !ui.ctx().egui_wants_keyboard_input() && !ui.ctx().input(|i| i.modifiers.command) {
             let (mais, menos, zero) = ui.ctx().input(|i| {
                 (
                     i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals),
@@ -206,6 +214,10 @@ impl MapaUi {
             desenhar_textura(&painter, textura, self.extensao.tela(camera, rect));
         }
         self.desenhar_geo(&painter, camera, rect, vista.dados);
+        desenhar_fora(&painter, camera, rect, vista);
+        if let Some(g) = vista.gotejo {
+            desenhar_gotejo(&painter, camera, rect, g);
+        }
         self.desenhar_rede(&painter, camera, rect, vista);
         self.desenhar_objetos(&painter, camera, rect, vista);
         legenda(&painter, rect, camera, vista.dados.demanda.lamina_bruta_mm);
@@ -314,8 +326,35 @@ impl MapaUi {
             }
         }
 
+        if vista.desenhando.is_some() {
+            let (enter, esc) = ctx.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
+            if esc {
+                return Some(AcaoMapa::CancelarArea);
+            }
+            if enter || resposta.double_clicked() {
+                return Some(AcaoMapa::FecharArea);
+            }
+            if resposta.contains_pointer() {
+                ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+            }
+            if resposta.clicked_by(Primary) {
+                if let Some(pos) = resposta.interact_pointer_pos() {
+                    return Some(AcaoMapa::Vertice(camera.utm(rect, pos)));
+                }
+            }
+            if resposta.clicked_by(Secondary) {
+                return Some(AcaoMapa::FecharArea);
+            }
+            return acao;
+        }
         if let Some(pos) = resposta.interact_pointer_pos() {
             let atingido = alvo(*camera, rect, vista.projeto, pos);
+            if resposta.clicked_by(Secondary) && atingido.is_none() {
+                let p = camera.utm(rect, pos);
+                if let Some(k) = vista.projeto.fora.iter().position(|f| f.contem(p[0], p[1])) {
+                    return Some(AcaoMapa::RemoverFora(k));
+                }
+            }
             if resposta.clicked_by(Secondary) {
                 return match atingido {
                     Some(Alvo::Canhao(i)) => Some(AcaoMapa::Remover(i)),
@@ -775,6 +814,72 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
 }
 
 // Recorta as orelhas do polígono simples para preencher também as partes côncavas.
+/// Áreas fora da irrigação (cinza hachurado, contorno tracejado) e a área em desenho.
+fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
+    let cinza = Color32::from_rgb(200, 200, 205);
+    for f in &vista.projeto.fora {
+        let pts: Vec<Pos2> = f.0.iter().map(|&q| camera.tela(rect, q)).collect();
+        let mut mesh = Mesh::default();
+        for &q in &pts {
+            mesh.colored_vertex(q, Color32::from_black_alpha(150));
+        }
+        for [a, b, c] in triangular(&f.0) {
+            mesh.add_triangle(a as u32, b as u32, c as u32);
+        }
+        p.add(Shape::mesh(mesh));
+        // hachura diagonal dentro do retângulo envolvente, recortada pelo polígono
+        let (x0, y0, x1, y1) = f.limites();
+        let passo = (6.0 / camera.escala).max(0.5);
+        let mut k = x0 - (y1 - y0);
+        while k < x1 {
+            let (a, b) = ([k, y0], [k + (y1 - y0), y1]);
+            for (t0, t1) in f.intervalos_dentro(a, b) {
+                let lerp = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                p.line_segment([camera.tela(rect, lerp(t0)), camera.tela(rect, lerp(t1))],
+                               Stroke::new(1.0, cinza.gamma_multiply(0.55)));
+            }
+            k += passo;
+        }
+        p.extend(Shape::dashed_line(&pts, Stroke::new(1.6, cinza), 6.0, 4.0));
+    }
+    if let Some(v) = vista.desenhando {
+        let pts: Vec<Pos2> = v.iter().map(|&q| camera.tela(rect, q)).collect();
+        if pts.len() > 1 {
+            p.add(Shape::line(pts.clone(), Stroke::new(2.0, tema::AMARELO)));
+        }
+        if let (Some(&ultimo), Some(cursor)) = (pts.last(), p.ctx().pointer_hover_pos()) {
+            if rect.contains(cursor) {
+                p.extend(Shape::dashed_line(&[ultimo, cursor], Stroke::new(1.2, tema::AMARELO), 5.0, 4.0));
+            }
+        }
+        for q in pts {
+            p.circle_filled(q, 3.5, tema::AMARELO);
+        }
+    }
+}
+
+/// Linhas de fita do gotejo coloridas por setor, com o nº do setor na entrada.
+fn desenhar_gotejo(p: &Painter, camera: Camera, rect: Rect, g: &ResultadoGotejo) {
+    const CORES: [Color32; 8] = [
+        Color32::from_rgb(102, 194, 165), Color32::from_rgb(252, 141, 98), Color32::from_rgb(141, 160, 203),
+        Color32::from_rgb(231, 138, 195), Color32::from_rgb(166, 216, 84), Color32::from_rgb(255, 217, 47),
+        Color32::from_rgb(229, 196, 148), Color32::from_rgb(179, 179, 179),
+    ];
+    for (k, s) in g.setores.iter().enumerate() {
+        let cor = CORES[k % CORES.len()];
+        for &i in &s.linhas {
+            let l = &g.linhas[i];
+            p.line_segment([camera.tela(rect, l.a), camera.tela(rect, l.b)], Stroke::new(1.3, cor));
+        }
+    }
+    for (k, s) in g.setores.iter().enumerate() {
+        let c = camera.tela(rect, s.entrada);
+        p.circle_filled(c, 9.0, Color32::from_black_alpha(210));
+        p.circle_stroke(c, 9.0, Stroke::new(1.5, CORES[k % CORES.len()]));
+        p.text(c, Align2::CENTER_CENTER, format!("{}", k + 1), FontId::proportional(11.0), Color32::WHITE);
+    }
+}
+
 fn triangular(pontos: &[Pt]) -> Vec<[usize; 3]> {
     let n = pontos.len() - usize::from(!pontos.is_empty() && pontos.first() == pontos.last());
     if n < 3 {
@@ -831,6 +936,8 @@ mod testes {
             satelite: true,
             alcance: true,
             adicionar: false,
+            desenhando: None,
+            gotejo: None,
         };
         let mut rect = Rect::from_min_size(Pos2::ZERO, vec2(640.0, 480.0));
         let tamanho = rect;

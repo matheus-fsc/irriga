@@ -45,6 +45,11 @@ pub struct App {
     origem: Origem,
     status: Option<(String, bool)>,
     novo_sem_salvar: bool,
+    pub comparacao: crate::comparar::Comparacao,
+    /// vértices da área fora sendo desenhada
+    pub desenhando_fora: Option<Vec<Pt>>,
+    pub mostrar_gotejo: bool,
+    pub letra: f32,
 }
 
 impl App {
@@ -86,8 +91,14 @@ impl App {
             },
             status: None,
             novo_sem_salvar: false,
+            comparacao: crate::comparar::Comparacao::nova(&dados),
+            desenhando_fora: None,
+            mostrar_gotejo: false,
+            letra: 1.1,
             dados,
         };
+        ctx.set_zoom_factor(app.letra);
+        app.comparacao.aberta = opcoes.comparar;
         if opcoes.captura.is_some() {
             let inicial = motor::calcular(
                 &app.dados,
@@ -98,6 +109,11 @@ impl App {
             );
             app.receber(ctx, inicial);
             app.selecionado = (!app.projeto.canhoes.is_empty()).then_some(0);
+            if opcoes.comparar {
+                let (d, p) = (Arc::clone(&app.dados), app.projeto.clone());
+                app.comparacao.calcular_agora(&d, &p, app.revisao);
+                app.mostrar_gotejo = true;
+            }
         } else {
             let trabalhador =
                 Trabalhador::iniciar(Arc::clone(&app.dados), opcoes.falso, ctx.clone());
@@ -246,6 +262,42 @@ impl App {
         };
         self.alteracao(acao, detalhes);
         self.atualizar(false);
+    }
+
+    pub fn mudar_rotacao(&mut self, depois: f64) {
+        let antes = self.projeto.rotacao;
+        if antes != depois {
+            self.projeto.rotacao = depois;
+            self.alteracao("rotacao_motor", json!({"antes": antes, "depois": depois}));
+            self.atualizar(false);
+        }
+    }
+
+    fn fechar_area(&mut self) {
+        if let Some(mut v) = self.desenhando_fora.take() {
+            if v.len() < 3 {
+                self.erro("Uma área precisa de pelo menos 3 pontos.");
+                return;
+            }
+            v.push(v[0]);
+            let area = irriga_core::geo::Poligono(v);
+            self.alteracao("area_fora", json!({"vertices": area.0.len() - 1, "area_m2": area.area()}));
+            self.mensagem(format!("Área fora da irrigação: {:.0} m².", area.area()));
+            self.projeto.fora.push(area);
+            self.atualizar(true);
+        }
+    }
+
+    fn remover_fora(&mut self, k: usize) {
+        let f = self.projeto.fora.remove(k);
+        self.alteracao("remover_area_fora", json!({"area_m2": f.area()}));
+        self.mensagem("Área fora removida · volta a ser irrigada.");
+        self.atualizar(true);
+    }
+
+    pub fn mudar_letra(&mut self, ctx: &Context, delta: f32) {
+        self.letra = (self.letra + delta).clamp(0.8, 1.6);
+        ctx.set_zoom_factor(self.letra);
     }
 
     pub fn pressao_exibida(&self) -> f64 {
@@ -482,6 +534,19 @@ impl App {
                         "Rega a cada {:.0} dias  ·  {:.0} mm por rega",
                         d.turno_rega_dias, d.lamina_bruta_mm
                     )));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("A+").on_hover_text("Letra maior (Ctrl +)").clicked() {
+                            self.mudar_letra(&ctx, 0.1);
+                        }
+                        if ui.button("A−").on_hover_text("Letra menor (Ctrl −)").clicked() {
+                            self.mudar_letra(&ctx, -0.1);
+                        }
+                        ui.label(tema::suave("Letra"));
+                        ui.separator();
+                        if ui.button(RichText::new("Comparar sistemas").strong()).clicked() {
+                            self.comparacao.aberta = !self.comparacao.aberta;
+                        }
+                    });
                 });
             });
         let rodape = Frame::new()
@@ -522,6 +587,9 @@ impl App {
                             self.mapa.zoom_por(1.4);
                         }
                         ui.label(tema::suave("Zoom"));
+                        if self.desenhando_fora.is_some() {
+                            ui.label(RichText::new("Desenhando área fora: clique os cantos · Enter/duplo clique fecha · Esc cancela").color(tema::AMARELO));
+                        }
                         if self.adicionar {
                             ui.label(tema::suave("Adicionar ao clicar"));
                         }
@@ -535,6 +603,12 @@ impl App {
                     satelite: self.satelite,
                     alcance: self.alcance,
                     adicionar: self.adicionar,
+                    desenhando: self.desenhando_fora.as_deref(),
+                    gotejo: if self.mostrar_gotejo {
+                        self.comparacao.saida.as_ref().and_then(|s| s.gotejo.as_ref())
+                    } else {
+                        None
+                    },
                 };
                 if let Some(acao) = self.mapa.mostrar(ui, &vista) {
                     match acao {
@@ -542,6 +616,17 @@ impl App {
                         AcaoMapa::Adicionar(p) => self.adicionar(p),
                         AcaoMapa::Remover(i) => self.pedir_remocao(i),
                         AcaoMapa::Mover(alvo, p) => self.mover(alvo, p),
+                        AcaoMapa::Vertice(p) => {
+                            if let Some(v) = &mut self.desenhando_fora {
+                                v.push(p);
+                            }
+                        }
+                        AcaoMapa::FecharArea => self.fechar_area(),
+                        AcaoMapa::CancelarArea => {
+                            self.desenhando_fora = None;
+                            self.mensagem("Desenho cancelado.");
+                        }
+                        AcaoMapa::RemoverFora(k) => self.remover_fora(k),
                         AcaoMapa::Travado(i) => {
                             self.selecionado = Some(i);
                             self.mensagem(format!(
@@ -555,6 +640,11 @@ impl App {
 
         if self.catalogo_aberto {
             crate::catalogo::mostrar(&ctx, self);
+        }
+        let ativo = self.comparacao.aberta || self.mostrar_gotejo;
+        self.comparacao.atualizar(&ctx, &self.dados, &self.projeto, self.revisao, ativo);
+        if self.comparacao.aberta {
+            self.comparacao.janela(&ctx);
         }
         self.mostrar_dialogo(&ctx);
         if self.recalcular {

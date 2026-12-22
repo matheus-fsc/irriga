@@ -82,6 +82,27 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
                 }
             });
             ui.checkbox(&mut app.adicionar, "Adicionar ao clicar");
+            ui.horizontal(|ui| {
+                let desenhando = app.desenhando_fora.is_some();
+                if ui.selectable_label(desenhando, "Desenhar área fora")
+                    .on_hover_text("Marca um pedaço da lavoura que não será irrigado (canto caro, encharcado, sequeiro). Clique direito numa área para remover.")
+                    .clicked()
+                {
+                    app.desenhando_fora = if desenhando { None } else { Some(Vec::new()) };
+                }
+                let n = app.projeto.fora.len();
+                if n > 0 {
+                    ui.label(tema::suave(format!("{n} área(s) fora")));
+                }
+            });
+            if let Some(r) = app.resultado() {
+                let total = app.dados.grade.n_dentro() as f64;
+                ui.label(tema::suave(format!(
+                    "Área irrigada {:.0} m² ({:.0} % da lavoura)",
+                    r.area_irrigada_m2,
+                    100.0 * r.area_irrigada_m2 / total.max(1.0)
+                )));
+            }
             ui.label(tema::suave("Modelo para novos"));
             escolher_modelo(
                 ui,

@@ -22,6 +22,17 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
             if controle.changed() || controle.drag_stopped() {
                 app.editar_pressao(pressao, controle.dragged() && !controle.drag_stopped());
             }
+            ui.label("Rotação do motor (acelerador)");
+            let mut rot = app.projeto.rotacao;
+            let controle = ui.add(
+                Slider::new(&mut rot, 0.5..=1.0)
+                    .step_by(0.05)
+                    .custom_formatter(|v, _| format!("{:.0} %", v * 100.0))
+                    .clamping(egui::SliderClamping::Always),
+            );
+            if controle.drag_stopped() || (controle.changed() && !controle.dragged()) {
+                app.mudar_rotacao(rot);
+            }
             ui.horizontal(|ui| {
                 if ui.checkbox(&mut app.vento, "Vento NE").changed() {
                     app.atualizar(false);
@@ -29,6 +40,8 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
                 ui.checkbox(&mut app.satelite, "Satélite");
                 ui.checkbox(&mut app.alcance, "Alcance");
             });
+            ui.checkbox(&mut app.mostrar_gotejo, "Mostrar gotejo (fita e setores)")
+                .on_hover_text("Desenha o projeto de gotejo calculado na comparação");
 
             let antes = app.projeto.fixo_por_posicao;
             ui.radio_value(
