@@ -84,10 +84,10 @@ pub fn materiais(cfg: &Config, projeto: &Projeto, trechos: &[Trecho]) -> Materia
     }
     if projeto.fixo_por_posicao && n > 1 {
         itens.push(item(
-            "Apoio do canhão (eucalipto tratado)",
+            "Tripé para canhão",
             n - 1,
             pr.tripe_canhao,
-            "1 por posição (1 já existe – A CONFIRMAR)",
+            "1 por posição (1 já existe – A CONFIRMAR); preço = apoio de eucalipto tratado",
         ));
     }
     let um = u32::from(n > 0);
