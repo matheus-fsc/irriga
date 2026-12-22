@@ -16,3 +16,6 @@ dados/*.npz
 dados/dem_recorte_original.tif
 dados/epanet_tmp.inp
 irriga-rs/target/
+dados/*.kml
+dados/*.kmz
+dados/adutora_perfil.json
