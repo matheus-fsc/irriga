@@ -3,10 +3,10 @@
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
-use egui::{Context, DragValue, Grid, RichText, ScrollArea, Window};
+use egui::{Context, DragValue, Grid, RichText, ScrollArea};
 use irriga_core::custos::{self, CustoOpcao, Premissas};
 use irriga_core::gotejo::{self, OpcoesGotejo, ResultadoGotejo};
-use irriga_core::{simular, Dados, Projeto};
+use irriga_core::{simular, Dados, Materiais, Projeto};
 use std::sync::Arc;
 
 use crate::tema;
@@ -14,6 +14,8 @@ use crate::tema;
 /// Resultado de uma comparação.
 pub struct Saida {
     pub custos: Vec<CustoOpcao>,
+    /// lista de compra de cada opção (mesmo nome de `custos`)
+    pub listas: Vec<(String, Materiais)>,
     pub indisponivel: Option<String>,
     pub gotejo: Option<ResultadoGotejo>,
 }
@@ -46,19 +48,17 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
     let r = simular(d, &p, false);
     let area_fora = (d.grade.n_dentro() as f64 - r.area_irrigada_m2).max(0.0);
     let mut opcoes = vec![custos::opcao_canhao(d, &p, &r, pr, "Canhão (projeto)")];
+    let mut listas = vec![("Canhão (projeto)".to_string(), r.materiais.clone())];
     let mut p50 = p.clone();
     p50.p_alvo = 0.0;
     let r50 = simular(d, &p50, false);
     opcoes.push(custos::opcao_canhao(d, &p50, &r50, pr, "Canhão só 50 mm"));
+    listas.push(("Canhão só 50 mm".to_string(), r50.materiais.clone()));
     p50.rotacao = par.rotacao_lenta;
     let rl = simular(d, &p50, false);
-    opcoes.push(custos::opcao_canhao(
-        d,
-        &p50,
-        &rl,
-        pr,
-        &format!("Canhão desacelerado ({:.0} %)", par.rotacao_lenta * 100.0),
-    ));
+    let nome_lento = format!("Canhão desacelerado ({:.0} %)", par.rotacao_lenta * 100.0);
+    opcoes.push(custos::opcao_canhao(d, &p50, &rl, pr, &nome_lento));
+    listas.push((nome_lento, rl.materiais.clone()));
     let gotejo = if d.cfg.catalogo_gotejo.is_empty() {
         Err("o catálogo de emissores de gotejo está vazio".to_string())
     } else {
@@ -66,25 +66,33 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
         op.cenario.clone_from(&pr.cenario);
         op.ciclo_dias = pr.ciclo_dias_silagem;
         op.fora.clone_from(&projeto.fora);
+        op.azimute_graus = gotejo::azimute_do_plantio(d, projeto);
         op.emissor.vida_safras = par.vida_fita;
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| gotejo::projetar(d, projeto.bomba, &op)))
-            .unwrap_or_else(|_| Err("o cálculo do gotejo falhou".into()))
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            gotejo::projetar(d, projeto.bomba, &op)
+        }))
+        .unwrap_or_else(|_| Err("o cálculo do gotejo falhou".into()))
     };
     let (indisponivel, gotejo) = match gotejo {
         Ok(g) => {
             let mut o = custos::opcao_gotejo(d, &g, pr, "Gotejo setorizado");
             o.area_nao_irrigada_m2 = area_fora;
             opcoes.push(o);
+            listas.push(("Gotejo setorizado".to_string(), g.materiais.clone()));
             (None, Some(g))
         }
         Err(e) => (Some(e), None),
     };
-    Saida { custos: custos::comparar(&opcoes, pr), indisponivel, gotejo }
+    Saida {
+        custos: custos::comparar(&opcoes, pr),
+        listas,
+        indisponivel,
+        gotejo,
+    }
 }
 
 /// Estado da comparação (janela + cálculo em segundo plano com espera de 300 ms).
 pub struct Comparacao {
-    pub aberta: bool,
     pub parametros: Parametros,
     pub saida: Option<Saida>,
     /// (revisão do projeto, parâmetros) da última saída e do pedido em andamento
@@ -95,7 +103,13 @@ pub struct Comparacao {
 
 impl Comparacao {
     pub fn nova(d: &Dados) -> Self {
-        Comparacao { aberta: false, parametros: Parametros::do_config(d), saida: None, feito: None, pendente: None, rx: None }
+        Comparacao {
+            parametros: Parametros::do_config(d),
+            saida: None,
+            feito: None,
+            pendente: None,
+            rx: None,
+        }
     }
 
     /// Calcula já (sem thread) – usado no modo captura.
@@ -109,7 +123,14 @@ impl Comparacao {
     }
 
     /// Chamar a cada quadro: agenda/recebe o cálculo quando projeto ou parâmetros mudam.
-    pub fn atualizar(&mut self, ctx: &Context, dados: &Arc<Dados>, projeto: &Projeto, revisao: u64, ativo: bool) {
+    pub fn atualizar(
+        &mut self,
+        ctx: &Context,
+        dados: &Arc<Dados>,
+        projeto: &Projeto,
+        revisao: u64,
+        ativo: bool,
+    ) {
         if let Some(rx) = &self.rx {
             if let Ok((rev, par, saida)) = rx.try_recv() {
                 self.saida = Some(saida);
@@ -146,14 +167,11 @@ impl Comparacao {
         }
     }
 
-    pub fn janela(&mut self, ctx: &Context) {
-        let mut aberta = self.aberta;
+    /// Conteúdo da aba Comparar.
+    pub fn conteudo(&mut self, ui: &mut egui::Ui) {
         let calculando = self.saida.is_none() || self.calculando();
-        Window::new("Comparar sistemas")
-            .open(&mut aberta)
-            .default_width(820.0)
-            .resizable(true)
-            .show(ctx, |ui| {
+        ScrollArea::vertical().id_salt("aba_comparar").show(ui, |ui| {
+                ui.label(RichText::new("Comparar sistemas").size(18.0).strong());
                 let par = &mut self.parametros;
                 let pr = &mut par.premissas;
                 ui.label(tema::suave(
@@ -198,7 +216,6 @@ impl Comparacao {
                     tabela(ui, s);
                 }
             });
-        self.aberta = aberta;
     }
 }
 
@@ -229,28 +246,50 @@ fn reais(v: f64) -> String {
 }
 
 fn tabela(ui: &mut egui::Ui, s: &Saida) {
-    Grid::new("tabela_comparar").striped(true).num_columns(7).spacing([16.0, 6.0]).show(ui, |ui| {
-        for t in ["Sistema", "Compra", "Gasolina/safra", "Trabalho/safra", "Reposição/safra", "Produção perdida", "Custo por safra"] {
-            ui.label(RichText::new(t).strong());
-        }
-        ui.end_row();
-        for (i, c) in s.custos.iter().enumerate() {
-            let cor = if i == 0 { tema::VERDE } else { tema::TEXTO };
-            ui.label(RichText::new(&c.nome).color(cor).strong());
-            ui.label(reais(c.compra));
-            ui.label(reais(c.combustivel_r_safra));
-            ui.label(format!("{:.0} h", c.trabalho_h_safra));
-            ui.label(reais(c.operacional_safra - c.combustivel_r_safra - c.trabalho_r_safra - c.perda_producao_r_safra));
-            ui.label(reais(c.perda_producao_r_safra));
-            ui.label(RichText::new(reais(c.por_safra)).color(cor).strong().size(15.0));
+    Grid::new("tabela_comparar")
+        .striped(true)
+        .num_columns(7)
+        .spacing([16.0, 6.0])
+        .show(ui, |ui| {
+            for t in [
+                "Sistema",
+                "Compra",
+                "Gasolina/safra",
+                "Trabalho/safra",
+                "Reposição/safra",
+                "Produção perdida",
+                "Custo por safra",
+            ] {
+                ui.label(RichText::new(t).strong());
+            }
             ui.end_row();
-        }
-    });
+            for (i, c) in s.custos.iter().enumerate() {
+                let cor = if i == 0 { tema::VERDE } else { tema::TEXTO };
+                ui.label(RichText::new(&c.nome).color(cor).strong());
+                ui.label(reais(c.compra));
+                ui.label(reais(c.combustivel_r_safra));
+                ui.label(format!("{:.0} h", c.trabalho_h_safra));
+                ui.label(reais(
+                    c.operacional_safra
+                        - c.combustivel_r_safra
+                        - c.trabalho_r_safra
+                        - c.perda_producao_r_safra,
+                ));
+                ui.label(reais(c.perda_producao_r_safra));
+                ui.label(
+                    RichText::new(reais(c.por_safra))
+                        .color(cor)
+                        .strong()
+                        .size(15.0),
+                );
+                ui.end_row();
+            }
+        });
     if let Some(m) = &s.indisponivel {
         ui.label(RichText::new(format!("Gotejo indisponível: {m}")).color(tema::AMARELO));
     }
     ui.add_space(6.0);
-    ScrollArea::vertical().max_height(150.0).show(ui, |ui| {
+    ScrollArea::vertical().id_salt("obs_comparar").max_height(260.0).show(ui, |ui| {
         for c in &s.custos {
             for o in &c.obs {
                 ui.label(tema::suave(format!("{} · {o}", c.nome)));
@@ -262,6 +301,23 @@ fn tabela(ui: &mut egui::Ui, s: &Saida) {
                 g.comprimento_total_m, g.setores.len(), g.horas_dia_pico, g.combustivel_l_safra
             )));
             ui.label(tema::suave(format!("Gotejo · traçado mais barato: {}", tracado(g))));
+        }
+    });
+    ui.add_space(8.0);
+    ui.label(
+        RichText::new("Lista de compra de cada opção")
+            .size(15.0)
+            .strong(),
+    );
+    ui.label(tema::suave(
+        "Na ordem da tabela (mais barata primeiro). Itens em cinza são opcionais.",
+    ));
+    ui.columns(s.custos.len().max(1), |cols| {
+        for (col, c) in cols.iter_mut().zip(&s.custos) {
+            col.label(RichText::new(&c.nome).strong());
+            if let Some((_, m)) = s.listas.iter().find(|(n, _)| *n == c.nome) {
+                crate::painel_dir::compras(col, m);
+            }
         }
     });
 }

@@ -5,6 +5,12 @@ use serde_json::json;
 use crate::{app::App, tema};
 
 pub fn mostrar(ui: &mut Ui, app: &mut App) {
+    if app.aba == crate::app::Aba::Gotejo {
+        egui::ScrollArea::vertical()
+            .id_salt("painel_gotejo")
+            .show(ui, |ui| gotejo(ui, app));
+        return;
+    }
     egui::ScrollArea::vertical()
         .id_salt("conteudo_direita")
         .show(ui, |ui| {
@@ -40,22 +46,6 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
                 ui.checkbox(&mut app.satelite, "Satélite");
                 ui.checkbox(&mut app.alcance, "Alcance");
             });
-            ui.checkbox(&mut app.mostrar_gotejo, "Mostrar gotejo (fita e setores)")
-                .on_hover_text("Desenha o projeto de gotejo calculado na comparação");
-            if app.mostrar_gotejo {
-                match app.comparacao.saida.as_ref().and_then(|s| s.gotejo.as_ref()) {
-                    Some(g) => {
-                        ui.add(egui::Label::new(tema::suave(format!(
-                            "Traçado mais barato: {} · {} setores",
-                            crate::comparar::tracado(g),
-                            g.setores.len()
-                        ))).wrap());
-                    }
-                    None => {
-                        ui.label(tema::suave("Calculando o traçado da fita…"));
-                    }
-                }
-            }
 
             let antes = app.projeto.fixo_por_posicao;
             ui.radio_value(
@@ -212,12 +202,107 @@ fn cartao(ui: &mut Ui, largura: f32, titulo: &str, valor: &str, detalhe: &str, c
     );
 }
 
-fn compras(ui: &mut Ui, m: &Materiais) {
+const DIRECOES: [(f64, &str); 5] = [
+    (-1.0, "Livre (o programa escolhe)"),
+    (135.0, "NO–SE (noroeste)"),
+    (45.0, "NE–SO (nordeste)"),
+    (90.0, "N–S"),
+    (0.0, "L–O"),
+];
+
+fn gotejo(ui: &mut Ui, app: &mut App) {
+    ui.heading("Gotejo");
+    ui.label("Direção das fileiras do plantio");
+    let atual = app
+        .projeto
+        .direcao_plantio
+        .or(app.dados.cfg.direcao_plantio_graus)
+        .unwrap_or(-1.0);
+    let nome = DIRECOES
+        .iter()
+        .find(|(v, _)| (*v - atual).abs() < 0.5 || (*v < 0.0 && atual < 0.0))
+        .map_or_else(|| format!("{atual:.0}°"), |(_, n)| (*n).to_string());
+    let mut escolha = atual;
+    egui::ComboBox::from_id_salt("direcao_plantio")
+        .selected_text(nome)
+        .width(ui.available_width() - 8.0)
+        .show_ui(ui, |ui| {
+            for (v, n) in DIRECOES {
+                ui.selectable_value(&mut escolha, v, n);
+            }
+        });
+    if escolha != atual {
+        app.mudar_direcao(escolha);
+    }
+    ui.label(tema::suave("A fita segue a fileira do milho. \"Livre\" mostra quanto custaria se desse para virar o plantio."));
+
+    let saida = app.comparacao.saida.as_ref();
+    let Some(g) = saida.and_then(|s| s.gotejo.as_ref()) else {
+        match saida.and_then(|s| s.indisponivel.as_ref()) {
+            Some(m) => {
+                ui.label(RichText::new(format!("Gotejo indisponível: {m}")).color(tema::AMARELO))
+            }
+            None => ui.label(tema::suave("Calculando o traçado da fita…")),
+        };
+        return;
+    };
+    if app.comparacao.calculando() {
+        ui.label(tema::suave("Recalculando…"));
+    }
+    tema::secao(ui, "Traçado");
+    ui.add(Label::new(crate::comparar::tracado(g)).wrap());
+    tema::secao(ui, "Indicadores");
+    Grid::new("ind_gotejo")
+        .num_columns(2)
+        .spacing([18.0, 5.0])
+        .show(ui, |ui| {
+            let mut linha = |a: &str, b: String| {
+                ui.label(tema::suave(a));
+                ui.label(RichText::new(b).strong());
+                ui.end_row();
+            };
+            linha("Fita", format!("{:.0} m", g.comprimento_total_m));
+            linha("Setores", format!("{}", g.setores.len()));
+            linha("Bomba no pico", format!("{:.1} h/dia", g.horas_dia_pico));
+            linha("Registros por dia", format!("{:.1}", g.trocas_dia_pico));
+            linha("Gasolina", format!("{:.0} L/safra", g.combustivel_l_safra));
+            linha(
+                "Fita nova",
+                format!("R$ {:.0}/safra", g.reposicao_por_safra),
+            );
+        });
+    tema::secao(ui, "Setores");
+    Grid::new("setores_gotejo")
+        .striped(true)
+        .num_columns(5)
+        .spacing([10.0, 4.0])
+        .show(ui, |ui| {
+            for t in ["Nº", "m³/h", "Motor", "mca", "h/safra"] {
+                ui.label(tema::suave(t));
+            }
+            ui.end_row();
+            for (i, h) in g.hid.iter().enumerate() {
+                ui.label(format!("{}", i + 1));
+                ui.label(format!("{:.1}", h.vazao_m3h));
+                ui.label(format!("{:.0} %", 100.0 * h.rotacao));
+                ui.label(format!("{:.1}", h.p_entrada_mca));
+                ui.label(format!("{:.0}", h.horas_safra));
+                ui.end_row();
+            }
+        });
+    for a in &g.avisos {
+        ui.add(Label::new(RichText::new(a).color(tema::AMARELO)).wrap());
+    }
+    tema::secao(ui, "Lista de compra");
+    compras(ui, &g.materiais);
+}
+
+pub fn compras(ui: &mut Ui, m: &Materiais) {
     if m.itens.is_empty() {
         ui.label(tema::suave("Sem itens para comprar."));
     } else {
         let largura = ui.available_width();
-        Grid::new("materiais")
+        Grid::new(ui.next_auto_id())
             .striped(true)
             .num_columns(3)
             .max_col_width((largura - 120.0).max(95.0))
@@ -233,8 +318,10 @@ fn compras(ui: &mut Ui, m: &Materiais) {
                         tema::TEXTO
                     };
                     ui.label(RichText::new(item.quantidade.to_string()).color(cor));
-                    ui.add(Label::new(RichText::new(item.item.replace('→', " > ")).color(cor)).wrap())
-                        .on_hover_text(&item.obs);
+                    ui.add(
+                        Label::new(RichText::new(item.item.replace('→', " > ")).color(cor)).wrap(),
+                    )
+                    .on_hover_text(&item.obs);
                     ui.label(RichText::new(brl(item.total())).color(cor));
                     ui.end_row();
                 }

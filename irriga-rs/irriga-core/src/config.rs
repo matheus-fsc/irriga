@@ -26,6 +26,9 @@ pub struct Config {
     pub precos_baixa_pressao: HashMap<String, f64>,
     #[serde(default)]
     pub custos: Option<crate::custos::Premissas>,
+    /// direção das fileiras (graus, 0 = leste, anti-horário); a fita de gotejo segue a fileira
+    #[serde(default)]
+    pub direcao_plantio_graus: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

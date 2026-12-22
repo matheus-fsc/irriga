@@ -128,6 +128,7 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
         op.cenario.clone_from(&premissas.cenario);
         op.ciclo_dias = premissas.ciclo_dias_silagem;
         op.fora.clone_from(&projeto.fora);
+        op.azimute_graus = gotejo::azimute_do_plantio(&dados, &projeto);
         if let Some(v) = args.vida_fita {
             op.emissor.vida_safras = v;
         }
@@ -228,7 +229,8 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
     }
     op.espacamento_linhas_m = args.espacamento.unwrap_or(op.espacamento_linhas_m);
     op.rotacao_max = args.rotacao_max.unwrap_or(op.rotacao_max);
-    op.azimute_graus = args.azimute.or(op.azimute_graus);
+    op.fora.clone_from(&projeto.fora);
+    op.azimute_graus = args.azimute.or_else(|| gotejo::azimute_do_plantio(&dados, &projeto)).filter(|a| *a >= 0.0);
     op.cabeceira = args.cabeceira.or(op.cabeceira);
     let r = projetar_gotejo(&dados, projeto.bomba, &op)
         .map_err(|erro| format!("Gotejo indisponível · {erro}"))?;

@@ -24,6 +24,9 @@ pub struct Projeto {
     /// áreas da lavoura que NÃO serão irrigadas (cantos caros, encharcados, sequeiro…) – UTM
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fora: Vec<Poligono>,
+    /// direção das fileiras deste projeto (graus); None = a do config; negativo = livre (o programa escolhe)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direcao_plantio: Option<f64>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

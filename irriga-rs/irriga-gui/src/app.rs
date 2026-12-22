@@ -48,7 +48,7 @@ pub struct App {
     pub comparacao: crate::comparar::Comparacao,
     /// vértices da área fora sendo desenhada
     pub desenhando_fora: Option<Vec<Pt>>,
-    pub mostrar_gotejo: bool,
+    pub aba: Aba,
     pub letra: f32,
 }
 
@@ -93,13 +93,16 @@ impl App {
             novo_sem_salvar: false,
             comparacao: crate::comparar::Comparacao::nova(&dados),
             desenhando_fora: None,
-            mostrar_gotejo: false,
+            aba: Aba::Canhao,
             letra: 1.1,
             dados,
         };
         ctx.set_zoom_factor(app.letra);
-        app.comparacao.aberta = opcoes.comparar;
-        app.mostrar_gotejo = opcoes.gotejo;
+        if opcoes.comparar {
+            app.aba = Aba::Comparar;
+        } else if opcoes.gotejo {
+            app.aba = Aba::Gotejo;
+        }
         if opcoes.captura.is_some() {
             let inicial = motor::calcular(
                 &app.dados,
@@ -113,7 +116,6 @@ impl App {
             if opcoes.comparar || opcoes.gotejo {
                 let (d, p) = (Arc::clone(&app.dados), app.projeto.clone());
                 app.comparacao.calcular_agora(&d, &p, app.revisao);
-                app.mostrar_gotejo = true;
             }
         } else {
             let trabalhador =
@@ -282,7 +284,10 @@ impl App {
             }
             v.push(v[0]);
             let area = irriga_core::geo::Poligono(v);
-            self.alteracao("area_fora", json!({"vertices": area.0.len() - 1, "area_m2": area.area()}));
+            self.alteracao(
+                "area_fora",
+                json!({"vertices": area.0.len() - 1, "area_m2": area.area()}),
+            );
             self.mensagem(format!("Área fora da irrigação: {:.0} m².", area.area()));
             self.projeto.fora.push(area);
             self.atualizar(true);
@@ -294,6 +299,15 @@ impl App {
         self.alteracao("remover_area_fora", json!({"area_m2": f.area()}));
         self.mensagem("Área fora removida · volta a ser irrigada.");
         self.atualizar(true);
+    }
+
+    pub fn mudar_direcao(&mut self, depois: f64) {
+        let antes = self.projeto.direcao_plantio;
+        if antes != Some(depois) {
+            self.projeto.direcao_plantio = Some(depois);
+            self.alteracao("direcao_plantio", json!({"antes": antes, "depois": depois}));
+            self.atualizar(false);
+        }
     }
 
     pub fn mudar_letra(&mut self, ctx: &Context, delta: f32) {
@@ -486,6 +500,7 @@ impl App {
                         canhoes: Vec::new(),
                         rotacao: self.projeto.rotacao,
                         fora: Vec::new(),
+                        direcao_plantio: self.projeto.direcao_plantio,
                         extra: Default::default(),
                     };
                     self.carregar(novo, None, true);
@@ -530,23 +545,55 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Simulador de irrigação").size(21.0).strong());
                     ui.separator();
+                    for (aba, nome, dica) in [
+                        (
+                            Aba::Canhao,
+                            "  Canhão  ",
+                            "Projeto com canhão: posições, canos e lâmina",
+                        ),
+                        (
+                            Aba::Gotejo,
+                            "  Gotejo  ",
+                            "Fita gotejadora em setores: traçado, setores e lista de compra",
+                        ),
+                        (
+                            Aba::Comparar,
+                            "  Comparar  ",
+                            "Custo por safra de cada sistema, lado a lado",
+                        ),
+                    ] {
+                        let r = ui
+                            .selectable_label(
+                                self.aba == aba,
+                                RichText::new(nome).size(15.0).strong(),
+                            )
+                            .on_hover_text(dica);
+                        if r.clicked() {
+                            self.aba = aba;
+                        }
+                    }
+                    ui.separator();
                     let d = &self.dados.demanda;
                     ui.label(tema::suave(format!(
                         "Rega a cada {:.0} dias  ·  {:.0} mm por rega",
                         d.turno_rega_dias, d.lamina_bruta_mm
                     )));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("A+").on_hover_text("Letra maior (Ctrl +)").clicked() {
+                        if ui
+                            .button("A+")
+                            .on_hover_text("Letra maior (Ctrl +)")
+                            .clicked()
+                        {
                             self.mudar_letra(&ctx, 0.1);
                         }
-                        if ui.button("A−").on_hover_text("Letra menor (Ctrl −)").clicked() {
+                        if ui
+                            .button("A−")
+                            .on_hover_text("Letra menor (Ctrl −)")
+                            .clicked()
+                        {
                             self.mudar_letra(&ctx, -0.1);
                         }
                         ui.label(tema::suave("Letra"));
-                        ui.separator();
-                        if ui.button(RichText::new("Comparar sistemas").strong()).clicked() {
-                            self.comparacao.aberta = !self.comparacao.aberta;
-                        }
                     });
                 });
             });
@@ -563,14 +610,20 @@ impl App {
             .size_range(276.0..=360.0)
             .frame(tema::painel())
             .show(ui, |ui| crate::painel_esq::mostrar(ui, self));
-        Panel::right("ajustes")
-            .default_size(353.0)
-            .size_range(320.0..=410.0)
-            .frame(tema::painel())
-            .show(ui, |ui| crate::painel_dir::mostrar(ui, self));
+        if self.aba != Aba::Comparar {
+            Panel::right("ajustes")
+                .default_size(353.0)
+                .size_range(320.0..=410.0)
+                .frame(tema::painel())
+                .show(ui, |ui| crate::painel_dir::mostrar(ui, self));
+        }
         CentralPanel::default()
             .frame(Frame::new().fill(tema::FUNDO).inner_margin(Margin::same(9)))
             .show(ui, |ui| {
+                if self.aba == Aba::Comparar {
+                    self.comparacao.conteudo(ui);
+                    return;
+                }
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Mapa da lavoura").size(15.0).strong());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -605,7 +658,7 @@ impl App {
                     alcance: self.alcance,
                     adicionar: self.adicionar,
                     desenhando: self.desenhando_fora.as_deref(),
-                    gotejo: if self.mostrar_gotejo {
+                    gotejo: if self.aba == Aba::Gotejo {
                         self.comparacao.saida.as_ref().and_then(|s| s.gotejo.as_ref())
                     } else {
                         None
@@ -642,11 +695,9 @@ impl App {
         if self.catalogo_aberto {
             crate::catalogo::mostrar(&ctx, self);
         }
-        let ativo = self.comparacao.aberta || self.mostrar_gotejo;
-        self.comparacao.atualizar(&ctx, &self.dados, &self.projeto, self.revisao, ativo);
-        if self.comparacao.aberta {
-            self.comparacao.janela(&ctx);
-        }
+        let ativo = self.aba != Aba::Canhao;
+        self.comparacao
+            .atualizar(&ctx, &self.dados, &self.projeto, self.revisao, ativo);
         self.mostrar_dialogo(&ctx);
         if self.recalcular {
             self.recalcular = false;
@@ -685,6 +736,13 @@ impl App {
             }
         });
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Aba {
+    Canhao,
+    Gotejo,
+    Comparar,
 }
 
 impl eframe::App for App {

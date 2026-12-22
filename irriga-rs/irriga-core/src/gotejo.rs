@@ -604,17 +604,53 @@ pub fn projetar_fixo(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<Resultad
             }
         }
         canos = arvore_minima(&pontos);
-        let cano = canos.iter().map(|[a, b]| distancia(*a, *b)).sum::<f64>() * cfg.tubos.folga_desenho;
-        let existente = cfg.movel.cano_50_existente_m;
-        let barras = ((cano - existente).max(0.0) / 6.0).ceil() as u32;
-        materiais.cano_50_m = cano;
+        let folga = cfg.tubos.folga_desenho;
+        let comp = |e: &[Pt; 2]| distancia(e[0], e[1]) * folga;
+        // principal = trechos que saem da bomba; o resto é a cabeceira/distribuição (cano ou mangueira central)
+        let principal: f64 = canos.iter().filter(|e| e[0] == bomba || e[1] == bomba).map(comp).sum();
+        let distribuicao: f64 = canos.iter().map(comp).sum::<f64>() - principal;
+        materiais.cano_50_m = principal + distribuicao;
         materiais.itens.retain(|i| !i.item.starts_with("Cano 50 mm"));
-        if barras > 0 {
+        // o cano 50 que já existe vai primeiro no principal, depois na cabeceira
+        let mut existente = cfg.movel.cano_50_existente_m;
+        let falta_principal = (principal - existente).max(0.0);
+        existente = (existente - principal).max(0.0);
+        let falta_cab = (distribuicao - existente).max(0.0);
+        let barra = cfg.movel.preco_cano_50_rosca_barra;
+        let barras_principal = (falta_principal / 6.0).ceil() as u32;
+        if barras_principal > 0 {
             materiais.itens.push(Item {
-                item: "Cano 50 mm rosca (barra de 6 m)".into(),
-                quantidade: barras,
-                preco_unit: cfg.movel.preco_cano_50_rosca_barra,
-                obs: format!("Principal + cabeceira; descontados {existente:.0} m de cano existente"),
+                item: "Cano 50 mm rosca (barra de 6 m) · principal bomba > cabeceira".into(),
+                quantidade: barras_principal,
+                preco_unit: barra,
+                obs: format!("{principal:.0} m; descontado o cano 50 que já existe"),
+            });
+        }
+        if falta_cab > 0.0 {
+            // material mais barato para a cabeceira entre PVC rosca, mangueira chata 2" e PEAD 50 (rolos de 50 m)
+            let bp = &cfg.precos_baixa_pressao;
+            let mut opcoes: Vec<(String, u32, f64)> =
+                vec![("Cano 50 mm rosca (barra de 6 m)".into(), (falta_cab / 6.0).ceil() as u32, barra)];
+            let rolos = (falta_cab / 50.0).ceil() as u32;
+            if let Some(&p) = bp.get("mangueira_chata_2pol_50m") {
+                opcoes.push(("Mangueira chata (lay-flat) 2\" (rolo de 50 m)".into(), rolos, p));
+            }
+            if let Some(&p) = bp.get("tubo_pead_50mm_50m") {
+                opcoes.push(("Tubo PEAD 50 mm (rolo de 50 m)".into(), rolos, p));
+            }
+            let total = |o: &(String, u32, f64)| f64::from(o.1) * o.2;
+            opcoes.sort_by(|a, b| total(a).total_cmp(&total(b)));
+            let outras: Vec<String> =
+                opcoes[1..].iter().map(|o| format!("{} R$ {:.0}", o.0, total(o))).collect();
+            let (nome, qtd, preco) = opcoes.swap_remove(0);
+            materiais.itens.push(Item {
+                item: format!("{nome} · cabeceira (cano/mangueira central)"),
+                quantidade: qtd,
+                preco_unit: preco,
+                obs: format!(
+                    "{distribuicao:.0} m de cabeceira, {falta_cab:.0} m além do cano existente; a mais barata. Alternativas: {}",
+                    outras.join(" · ")
+                ),
             });
         }
     }
@@ -673,6 +709,14 @@ pub fn arvore_minima(pontos: &[Pt]) -> Vec<[Pt; 2]> {
         }
     }
     arestas
+}
+
+/// Direção das linhas de fita para o projeto: a do projeto, senão a do config; None = livre (otimizar).
+pub fn azimute_do_plantio(d: &Dados, p: &crate::Projeto) -> Option<f64> {
+    match p.direcao_plantio.or(d.cfg.direcao_plantio_graus) {
+        Some(a) if a >= 0.0 => Some(a),
+        _ => None,
+    }
 }
 
 fn ponto_mais_proximo(p: Pt, a: Pt, b: Pt) -> Pt {

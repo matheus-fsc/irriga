@@ -144,6 +144,7 @@ pub fn projeto(comando: ProjetoCmd, json: bool) -> Result<(), String> {
                 canhoes: Vec::new(),
                 rotacao: 1.0,
                 fora: Vec::new(),
+                direcao_plantio: None,
                 extra: Default::default(),
             };
             gravacao::novo(&saida, &autor, novo, json)

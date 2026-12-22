@@ -330,7 +330,12 @@ impl MapaUi {
         }
 
         if vista.desenhando.is_some() {
-            let (enter, esc) = ctx.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
+            let (enter, esc) = ctx.input(|i| {
+                (
+                    i.key_pressed(egui::Key::Enter),
+                    i.key_pressed(egui::Key::Escape),
+                )
+            });
             if esc {
                 return Some(AcaoMapa::CancelarArea);
             }
@@ -402,12 +407,17 @@ impl MapaUi {
         let contorno = Color32::from_black_alpha(190);
         let mut rotulos = Vec::new();
         for trecho in &r.rede.trechos {
-            let (Some(&pa), Some(&pb)) = (r.rede.pontos.get(trecho.i), r.rede.pontos.get(trecho.j)) else {
+            let (Some(&pa), Some(&pb)) = (r.rede.pontos.get(trecho.i), r.rede.pontos.get(trecho.j))
+            else {
                 continue;
             };
             let a = camera.tela(rect, pa);
             let b = camera.tela(rect, pb);
-            let f = if trecho.l_m > 0.0 { (trecho.l75_m / trecho.l_m).clamp(0.0, 1.0) as f32 } else { 0.0 };
+            let f = if trecho.l_m > 0.0 {
+                (trecho.l75_m / trecho.l_m).clamp(0.0, 1.0) as f32
+            } else {
+                0.0
+            };
             let m = a.lerp(b, f);
             // contorno escuro por baixo: destaca o cano sobre o satélite e a lâmina
             if f > 0.0 {
@@ -428,7 +438,14 @@ impl MapaUi {
                 } else if f <= 0.0 {
                     (format!("50 mm · {:.0} m", trecho.l_m), COR_CANO_50)
                 } else {
-                    (format!("75: {:.0} m + 50: {:.0} m", trecho.l75_m, trecho.l_m - trecho.l75_m), COR_CANO_50)
+                    (
+                        format!(
+                            "75: {:.0} m + 50: {:.0} m",
+                            trecho.l75_m,
+                            trecho.l_m - trecho.l75_m
+                        ),
+                        COR_CANO_50,
+                    )
                 };
                 rotulos.push((a.lerp(b, 0.5), txt, cor));
             }
@@ -436,7 +453,13 @@ impl MapaUi {
         for (c, txt, cor) in rotulos {
             let galley = painter.layout_no_wrap(txt, egui::FontId::proportional(11.0), cor);
             let caixa = Rect::from_center_size(c, galley.size() + vec2(8.0, 4.0));
-            painter.rect(caixa, 3, Color32::from_black_alpha(200), Stroke::new(1.0, cor.gamma_multiply(0.6)), StrokeKind::Inside);
+            painter.rect(
+                caixa,
+                3,
+                Color32::from_black_alpha(200),
+                Stroke::new(1.0, cor.gamma_multiply(0.6)),
+                StrokeKind::Inside,
+            );
             painter.galley(caixa.min + vec2(4.0, 2.0), galley, cor);
         }
     }
@@ -464,8 +487,11 @@ impl MapaUi {
             arco(painter, p, (r * camera.escala) as f32, ini, larg, realce);
         };
         // com a camada do gotejo, os canhões ficam escondidos (só a bomba aparece)
-        let canhoes: &[irriga_core::projeto::Canhao] =
-            if vista.gotejo.is_some() { &[] } else { &vista.projeto.canhoes };
+        let canhoes: &[irriga_core::projeto::Canhao] = if vista.gotejo.is_some() {
+            &[]
+        } else {
+            &vista.projeto.canhoes
+        };
         if vista.alcance {
             for (i, c) in canhoes.iter().enumerate() {
                 setor(
@@ -712,7 +738,16 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
             0..=3 => {
                 p.line_segment(
                     [centro - vec2(5.0, 0.0), centro + vec2(5.0, 0.0)],
-                    Stroke::new(if i == 2 { 4.5 } else if i == 3 { 2.6 } else { 2.0 }, cor),
+                    Stroke::new(
+                        if i == 2 {
+                            4.5
+                        } else if i == 3 {
+                            2.6
+                        } else {
+                            2.0
+                        },
+                        cor,
+                    ),
                 );
             }
             4 => {
@@ -841,8 +876,10 @@ fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
             let (a, b) = ([k, y0], [k + (y1 - y0), y1]);
             for (t0, t1) in f.intervalos_dentro(a, b) {
                 let lerp = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-                p.line_segment([camera.tela(rect, lerp(t0)), camera.tela(rect, lerp(t1))],
-                               Stroke::new(1.0, cinza.gamma_multiply(0.55)));
+                p.line_segment(
+                    [camera.tela(rect, lerp(t0)), camera.tela(rect, lerp(t1))],
+                    Stroke::new(1.0, cinza.gamma_multiply(0.55)),
+                );
             }
             k += passo;
         }
@@ -855,7 +892,12 @@ fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
         }
         if let (Some(&ultimo), Some(cursor)) = (pts.last(), p.ctx().pointer_hover_pos()) {
             if rect.contains(cursor) {
-                p.extend(Shape::dashed_line(&[ultimo, cursor], Stroke::new(1.2, tema::AMARELO), 5.0, 4.0));
+                p.extend(Shape::dashed_line(
+                    &[ultimo, cursor],
+                    Stroke::new(1.2, tema::AMARELO),
+                    5.0,
+                    4.0,
+                ));
             }
         }
         for q in pts {
@@ -867,15 +909,23 @@ fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
 /// Linhas de fita do gotejo coloridas por setor, com o nº do setor na entrada.
 fn desenhar_gotejo(p: &Painter, camera: Camera, rect: Rect, g: &ResultadoGotejo) {
     const CORES: [Color32; 8] = [
-        Color32::from_rgb(102, 194, 165), Color32::from_rgb(252, 141, 98), Color32::from_rgb(141, 160, 203),
-        Color32::from_rgb(231, 138, 195), Color32::from_rgb(166, 216, 84), Color32::from_rgb(255, 217, 47),
-        Color32::from_rgb(229, 196, 148), Color32::from_rgb(179, 179, 179),
+        Color32::from_rgb(102, 194, 165),
+        Color32::from_rgb(252, 141, 98),
+        Color32::from_rgb(141, 160, 203),
+        Color32::from_rgb(231, 138, 195),
+        Color32::from_rgb(166, 216, 84),
+        Color32::from_rgb(255, 217, 47),
+        Color32::from_rgb(229, 196, 148),
+        Color32::from_rgb(179, 179, 179),
     ];
     for (k, s) in g.setores.iter().enumerate() {
         let cor = CORES[k % CORES.len()];
         for &i in &s.linhas {
             let l = &g.linhas[i];
-            p.line_segment([camera.tela(rect, l.a), camera.tela(rect, l.b)], Stroke::new(1.3, cor));
+            p.line_segment(
+                [camera.tela(rect, l.a), camera.tela(rect, l.b)],
+                Stroke::new(1.3, cor),
+            );
         }
     }
     // rede de cano 50 do gotejo (principal + cabeceira): contorno escuro + laranja, como os canos dos canhões
@@ -888,7 +938,13 @@ fn desenhar_gotejo(p: &Painter, camera: Camera, rect: Rect, g: &ResultadoGotejo)
         let c = camera.tela(rect, s.entrada);
         p.circle_filled(c, 9.0, Color32::from_black_alpha(210));
         p.circle_stroke(c, 9.0, Stroke::new(1.5, CORES[k % CORES.len()]));
-        p.text(c, Align2::CENTER_CENTER, format!("{}", k + 1), FontId::proportional(11.0), Color32::WHITE);
+        p.text(
+            c,
+            Align2::CENTER_CENTER,
+            format!("{}", k + 1),
+            FontId::proportional(11.0),
+            Color32::WHITE,
+        );
     }
 }
 
