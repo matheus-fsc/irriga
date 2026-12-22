@@ -347,6 +347,46 @@ impl App {
         self.atualizar(true);
     }
 
+    /// Põe, muda ou tira o reservatório (modo gravidade).
+    pub fn definir_reservatorio(&mut self, r: Option<irriga_core::projeto::Reservatorio>) {
+        if self.projeto.reservatorio == r {
+            return;
+        }
+        self.antes_de_mudar();
+        let antes = self.projeto.reservatorio.clone();
+        self.projeto.reservatorio = r.clone();
+        self.alteracao("reservatorio", json!({"antes": antes, "depois": r}));
+        self.atualizar(false);
+    }
+
+    /// Procura no relevo o lugar do reservatório mais barato por m² regado e põe o reservatório lá.
+    pub fn procurar_reservatorio(&mut self) {
+        let prof = self
+            .projeto
+            .reservatorio
+            .as_ref()
+            .map_or(2.0, |r| r.profundidade_m);
+        let op = crate::comparar::opcoes_gravidade(
+            &self.dados,
+            &self.projeto,
+            &self.comparacao.parametros,
+        );
+        match irriga_core::gravidade::melhor_local(&self.dados, prof, &op, 15.0, 250.0) {
+            Some((p, r)) => {
+                self.definir_reservatorio(Some(irriga_core::projeto::Reservatorio {
+                    x: p[0],
+                    y: p[1],
+                    profundidade_m: prof,
+                }));
+                self.mensagem(format!(
+                    "Reservatório no lugar mais barato: cota {:.0} m, {:.0} m de mangueira nova, compra R$ {:.0}",
+                    r.cota_terreno, r.mangueira_extra_m, r.custo_total
+                ));
+            }
+            None => self.erro("Nenhum lugar perto da lavoura com queda suficiente para a fita"),
+        }
+    }
+
     pub fn reordenar(&mut self, i: usize, j: usize) {
         self.antes_de_mudar();
         self.projeto.canhoes.swap(i, j);
@@ -365,6 +405,21 @@ impl App {
                 self.antes_de_mudar();
                 self.projeto.bomba = pos;
                 ("mover_bomba", json!({"antes": antes, "depois": pos}))
+            }
+            Alvo::Reservatorio => {
+                let Some(r) = self.projeto.reservatorio.as_mut() else {
+                    return;
+                };
+                let antes = [r.x, r.y];
+                if antes == pos {
+                    return;
+                }
+                self.antes_de_mudar();
+                if let Some(r) = self.projeto.reservatorio.as_mut() {
+                    r.x = pos[0];
+                    r.y = pos[1];
+                }
+                ("mover_reservatorio", json!({"antes": antes, "depois": pos}))
             }
             Alvo::Canhao(i) => {
                 let antes = [self.projeto.canhoes[i].x, self.projeto.canhoes[i].y];
@@ -627,6 +682,7 @@ impl App {
                         rotacao: self.projeto.rotacao,
                         fora: Vec::new(),
                         direcao_plantio: self.projeto.direcao_plantio,
+                        reservatorio: self.projeto.reservatorio.clone(),
                         extra: Default::default(),
                     };
                     self.carregar(novo, None, true);
@@ -801,7 +857,12 @@ impl App {
                     adicionar: self.adicionar,
                     desenhando: self.desenhando_fora.as_deref(),
                     gotejo: if self.aba == Aba::Gotejo {
-                        self.comparacao.saida.as_ref().and_then(|s| s.gotejo.as_ref())
+                        self.comparacao.saida.as_ref().and_then(|s| s.gotejo_exibido())
+                    } else {
+                        None
+                    },
+                    gravidade: if self.aba == Aba::Gotejo {
+                        self.comparacao.saida.as_ref().and_then(|s| s.gravidade.as_ref())
                     } else {
                         None
                     },
@@ -920,6 +981,7 @@ mod testes {
             rotacao: 1.0,
             fora: Vec::new(),
             direcao_plantio: None,
+            reservatorio: None,
             extra: Default::default(),
         }
     }

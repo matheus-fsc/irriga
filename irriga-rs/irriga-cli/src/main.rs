@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use edicao::{CanhaoCmd, CatalogoCmd, ProjetoCmd};
-use sistemas::{Aspersores, Comparacao, Gotejo};
+use sistemas::{Aspersores, Comparacao, Gotejo, Gravidade};
 
 #[derive(Parser)]
 #[command(version, about = "Simula a irrigação, compara custos e edita projetos")]
@@ -38,6 +38,8 @@ enum Comando {
     Gotejo(Gotejo),
     /// Aspersores pequenos em turnos: misto (canhão + bordas), linha móvel ou malha fixa.
     Aspersores(Aspersores),
+    /// Gotejo por gravidade: mangueira da captação alta → reservatório escavado → fita (sem bomba).
+    Gravidade(Gravidade),
     /// Lista aspersores e fitas de um catálogo .oci.cat (OpenCADIrrigation, CC0).
     CatalogoOci {
         #[arg(value_name = "ARQUIVO", help = "Caminho do arquivo .oci.cat")]
@@ -89,6 +91,7 @@ fn executar(cli: Cli) -> Result<(), String> {
         Comando::Comparar(opcoes) => sistemas::comparar(opcoes, cli.json),
         Comando::Gotejo(opcoes) => sistemas::gotejo(opcoes, cli.json),
         Comando::Aspersores(opcoes) => sistemas::aspersores(opcoes, cli.json),
+        Comando::Gravidade(opcoes) => sistemas::gravidade(opcoes, cli.json),
         Comando::CatalogoOci { arquivo } => relatorio_catalogo_oci(&arquivo, cli.json),
     }
 }

@@ -13,6 +13,7 @@ pub mod custos;
 pub mod emissor;
 pub mod geo;
 pub mod gotejo;
+pub mod gravidade;
 pub mod hidraulica;
 pub mod lamina;
 pub mod materiais;

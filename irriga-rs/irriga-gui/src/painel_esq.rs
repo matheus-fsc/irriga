@@ -141,7 +141,7 @@ fn area(ui: &mut Ui, app: &mut App) {
             .comparacao
             .saida
             .as_ref()
-            .and_then(|s| s.gotejo.as_ref())
+            .and_then(|s| s.gotejo_exibido())
         {
             let total = app.dados.grade.n_dentro() as f64;
             let irrigada: f64 = g.setores.iter().map(|s| s.area_m2).sum();
@@ -189,17 +189,77 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
             )
         }));
     }
-    ui.label(tema::suave(if app.comparacao.parametros.otimizar_bomba {
+    ui.label(tema::suave(if app.projeto.reservatorio.is_some() {
+        "Com reservatório a fita é alimentada por gravidade: a bomba não entra."
+    } else if app.comparacao.parametros.otimizar_bomba {
         "A bomba fica onde o gotejo sai mais barato na margem do córrego (desmarque no painel da direita para escolher)."
     } else {
         "Arraste a BOMBA no mapa para mudar a captação; o traçado se refaz."
     }));
+    tema::secao(ui, "Reservatório (gravidade)");
+    let mut procurar = false;
+    let mut novo: Option<Option<irriga_core::projeto::Reservatorio>> = None;
+    match app.projeto.reservatorio.clone() {
+        None => {
+            ui.label(tema::suave(
+                "A mangueira da captação alta enche um reservatório escavado perto da lavoura e a água desce até a fita sem bomba.",
+            ));
+            if ui
+                .button("Pôr reservatório no melhor lugar")
+                .on_hover_text("Testa o relevo em volta da lavoura (alguns segundos)")
+                .clicked()
+            {
+                procurar = true;
+            }
+        }
+        Some(r) => {
+            ui.label(tema::suave(
+                "Arraste o RESERVATÓRIO no mapa: a mangueira, a cava e a fita se refazem.",
+            ));
+            ui.horizontal(|ui| {
+                ui.label("Fundura da cava");
+                let mut p = r.profundidade_m;
+                if ui
+                    .add(
+                        egui::DragValue::new(&mut p)
+                            .range(1.0..=4.0)
+                            .speed(0.05)
+                            .suffix(" m"),
+                    )
+                    .changed()
+                {
+                    novo = Some(Some(irriga_core::projeto::Reservatorio {
+                        profundidade_m: p,
+                        ..r.clone()
+                    }));
+                }
+            });
+            ui.horizontal(|ui| {
+                if ui.button("Procurar melhor lugar").clicked() {
+                    procurar = true;
+                }
+                if ui
+                    .button("Tirar reservatório")
+                    .on_hover_text("Volta para o gotejo com bomba no córrego")
+                    .clicked()
+                {
+                    novo = Some(None);
+                }
+            });
+        }
+    }
+    if let Some(n) = novo {
+        app.definir_reservatorio(n);
+    }
+    if procurar {
+        app.procurar_reservatorio();
+    }
     tema::secao(ui, "Setores · ordem da rega");
     let Some(g) = app
         .comparacao
         .saida
         .as_ref()
-        .and_then(|s| s.gotejo.as_ref())
+        .and_then(|s| s.gotejo_exibido())
     else {
         ui.label(tema::suave("Calculando…"));
         return;

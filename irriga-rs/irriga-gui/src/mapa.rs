@@ -2,7 +2,9 @@ use egui::{
     pos2, vec2, Align2, Color32, ColorImage, FontId, Mesh, Painter, PointerButton, Pos2, Rect,
     Response, Sense, Shape, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, Vec2,
 };
-use irriga_core::{geo::Pt, gotejo::ResultadoGotejo, Dados, Projeto, Resultado};
+use irriga_core::{
+    geo::Pt, gotejo::ResultadoGotejo, gravidade::ResultadoGravidade, Dados, Projeto, Resultado,
+};
 use serde::Deserialize;
 use std::{f64::consts::TAU, path::Path};
 
@@ -92,6 +94,8 @@ impl Camera {
 pub enum Alvo {
     Bomba,
     Canhao(usize),
+    /// reservatório escavado (modo gravidade) – só na aba Gotejo
+    Reservatorio,
 }
 
 pub enum AcaoMapa {
@@ -127,6 +131,8 @@ pub struct Vista<'a> {
     /// vértices da área fora sendo desenhada (Some = modo desenho)
     pub desenhando: Option<&'a [Pt]>,
     pub gotejo: Option<&'a ResultadoGotejo>,
+    /// gotejo por gravidade (reservatório, mangueira, recorte) – só na aba Gotejo
+    pub gravidade: Option<&'a ResultadoGravidade>,
 }
 
 pub struct MapaUi {
@@ -354,7 +360,8 @@ impl MapaUi {
                     } => {
                         let p = camera.utm(rect, pos);
                         // a bomba fica sempre na margem do córrego: sem ímã nos vértices
-                        let alt = ctx.input(|i| i.modifiers.alt) || *alvo == Alvo::Bomba;
+                        let alt = ctx.input(|i| i.modifiers.alt)
+                            || matches!(*alvo, Alvo::Bomba | Alvo::Reservatorio);
                         let (destino, vertice) = ponto_ima(vista, *camera, rect, pos, alt);
                         if let Some(vertice) = vertice {
                             *fantasma = destino;
@@ -428,7 +435,7 @@ impl MapaUi {
             if resposta.clicked_by(Secondary) {
                 return match atingido {
                     Some(Alvo::Canhao(i)) => Some(AcaoMapa::Remover(i)),
-                    Some(Alvo::Bomba) => None,
+                    Some(Alvo::Bomba | Alvo::Reservatorio) => None,
                     None if vista.gotejo.is_none() => {
                         Some(AcaoMapa::Adicionar(camera.utm(rect, pos)))
                     }
@@ -576,8 +583,15 @@ impl MapaUi {
             }
             marcador(painter, p, Alvo::Canhao(i), c.travado, cor);
         }
-        marcador(painter, bomba, Alvo::Bomba, false, tema::AZUL);
-        etiqueta(painter, bomba - vec2(0.0, 20.0), "BOMBA", tema::AZUL);
+        // na aba Gotejo com reservatório, o "ponto da bomba" do traçado é o reservatório
+        let gravidade_na_tela = vista.gotejo.is_some() && vista.projeto.reservatorio.is_some();
+        if !gravidade_na_tela || vista.gravidade.is_none() {
+            marcador(painter, bomba, Alvo::Bomba, false, tema::AZUL);
+            etiqueta(painter, bomba - vec2(0.0, 20.0), "BOMBA", tema::AZUL);
+        }
+        if let (true, Some(r)) = (gravidade_na_tela, &vista.projeto.reservatorio) {
+            desenhar_reservatorio(painter, camera, rect, dados, [r.x, r.y], vista.gravidade);
+        }
 
         if let Some((alvo, utm)) = fantasma {
             let p = camera.tela(rect, utm);
@@ -599,7 +613,65 @@ fn coordenadas(projeto: &Projeto, alvo: Alvo) -> Pt {
     match alvo {
         Alvo::Bomba => projeto.bomba,
         Alvo::Canhao(i) => [projeto.canhoes[i].x, projeto.canhoes[i].y],
+        Alvo::Reservatorio => projeto
+            .reservatorio
+            .as_ref()
+            .map_or(projeto.bomba, |r| [r.x, r.y]),
     }
+}
+
+/// Mangueira (da ponta atual até o reservatório), a cava em escala, o limite da água e as etiquetas.
+fn desenhar_reservatorio(
+    painter: &Painter,
+    camera: Camera,
+    rect: Rect,
+    dados: &Dados,
+    pos: Pt,
+    g: Option<&ResultadoGravidade>,
+) {
+    let agua = Color32::from_rgb(90, 170, 235);
+    if let Some(c) = &dados.cfg.gravidade {
+        let ponta = camera.tela(rect, c.ponta_mangueira_utm);
+        let centro = camera.tela(rect, pos);
+        painter.extend(Shape::dashed_line(
+            &[ponta, centro],
+            Stroke::new(2.2, agua),
+            8.0,
+            5.0,
+        ));
+        painter.circle(ponta, 5.0, agua, Stroke::new(1.2, Color32::WHITE));
+        etiqueta(painter, ponta - vec2(0.0, 16.0), "PONTA DA MANGUEIRA", agua);
+    }
+    if let Some(f) = g.and_then(|g| g.recorte.as_ref()) {
+        if f.0.len() >= 2 {
+            let (a, b) = (camera.tela(rect, f.0[0]), camera.tela(rect, f.0[1]));
+            painter.extend(Shape::dashed_line(
+                &[a, b],
+                Stroke::new(1.6, tema::AMARELO),
+                6.0,
+                6.0,
+            ));
+        }
+    }
+    let lado = g.map_or(6.0, |g| g.lado_topo_m);
+    let h = lado / 2.0;
+    let cantos = [[-h, -h], [h, -h], [h, h], [-h, h]]
+        .map(|[dx, dy]| camera.tela(rect, [pos[0] + dx, pos[1] + dy]));
+    painter.add(Shape::convex_polygon(
+        cantos.to_vec(),
+        agua.gamma_multiply(0.55),
+        Stroke::new(1.4, Color32::WHITE),
+    ));
+    let centro = camera.tela(rect, pos);
+    marcador(painter, centro, Alvo::Reservatorio, false, agua);
+    let texto = match g {
+        Some(g) => format!(
+            "RESERVATÓRIO · {:.0} m³ · água {:.0} m",
+            g.volume_util_m3, g.cota_agua_min
+        ),
+        None => "RESERVATÓRIO".to_string(),
+    };
+    etiqueta(painter, centro - vec2(0.0, 22.0), &texto, agua);
 }
 
 /// Alvo sob o cursor respeitando a aba: no gotejo os canhões estão escondidos (só a bomba).
@@ -608,8 +680,10 @@ fn alvo_vista(camera: Camera, rect: Rect, vista: &Vista<'_>, pos: Pos2) -> Optio
     let bomba_do_projeto = vista.gotejo.is_none_or(|g| {
         (g.bomba[0] - vista.projeto.bomba[0]).hypot(g.bomba[1] - vista.projeto.bomba[1]) < 0.5
     });
-    alvo(camera, rect, vista.projeto, pos)
-        .filter(|a| vista.gotejo.is_none() || (*a == Alvo::Bomba && bomba_do_projeto))
+    alvo(camera, rect, vista.projeto, pos).filter(|a| match a {
+        Alvo::Reservatorio => vista.gotejo.is_some(),
+        _ => vista.gotejo.is_none() || (*a == Alvo::Bomba && bomba_do_projeto),
+    })
 }
 
 fn alvo(camera: Camera, rect: Rect, projeto: &Projeto, pos: Pos2) -> Option<Alvo> {
@@ -628,6 +702,12 @@ fn alvo(camera: Camera, rect: Rect, projeto: &Projeto, pos: Pos2) -> Option<Alvo
             Alvo::Bomba,
             camera.tela(rect, projeto.bomba).distance_sq(pos),
         )])
+        .chain(projeto.reservatorio.as_ref().map(|r| {
+            (
+                Alvo::Reservatorio,
+                camera.tela(rect, [r.x, r.y]).distance_sq(pos) - 1.0,
+            )
+        }))
         .filter(|(_, d)| *d <= 13.0_f32.powi(2))
         .min_by(|(_, a), (_, b)| a.total_cmp(b))
         .map(|(alvo, _)| alvo)
@@ -794,6 +874,21 @@ fn marcador(p: &Painter, centro: Pos2, alvo: Alvo, travado: bool, cor: Color32) 
         Alvo::Bomba => {
             let rect = Rect::from_center_size(centro, vec2(15.0, 15.0));
             p.rect(rect, 2, cor, traco, StrokeKind::Inside);
+        }
+        Alvo::Reservatorio => {
+            let rect = Rect::from_center_size(centro, vec2(17.0, 17.0));
+            p.rect(
+                rect,
+                3,
+                cor,
+                Stroke::new(2.0, Color32::WHITE),
+                StrokeKind::Inside,
+            );
+            let y = centro.y + 1.0;
+            p.line_segment(
+                [pos2(centro.x - 5.0, y), pos2(centro.x + 5.0, y)],
+                Stroke::new(1.6, Color32::WHITE),
+            );
         }
         Alvo::Canhao(i) => {
             if travado {
@@ -1175,6 +1270,7 @@ mod testes {
             adicionar: false,
             desenhando: None,
             gotejo: None,
+            gravidade: None,
         };
         let mut rect = Rect::from_min_size(Pos2::ZERO, vec2(640.0, 480.0));
         let tamanho = rect;

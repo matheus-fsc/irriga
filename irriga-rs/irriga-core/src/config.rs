@@ -34,6 +34,31 @@ pub struct Config {
     pub direcao_plantio_graus: Option<f64>,
     #[serde(default)]
     pub cultura: Option<Cultura>,
+    /// modo gravidade (mangueira da captação alta → reservatório escavado → fita); ver config.yaml
+    #[serde(default)]
+    pub gravidade: Option<CfgGravidade>,
+}
+
+/// Seção `gravidade` do config.yaml (preços e hipóteses do reservatório escavado com lona).
+#[derive(Debug, Clone, Deserialize)]
+pub struct CfgGravidade {
+    pub ponta_mangueira_utm: [f64; 2],
+    pub vazao_medida_m3h: f64,
+    /// [comprimento m, diâmetro interno mm] de cada trecho da adutora existente
+    pub adutora_trechos: Vec<[f64; 2]>,
+    pub d_int_mangueira_mm: f64,
+    pub preco_mangueira_1pol_100m: f64,
+    pub preco_lona_m2: f64,
+    pub talude_h_v: f64,
+    pub borda_livre_m: f64,
+    pub fundo_morto_m: f64,
+    pub ancoragem_m: f64,
+    pub retro_r_h: f64,
+    pub retro_m3_h: f64,
+    pub retro_horas_min: f64,
+    pub escavacao_manual_m3_dia: f64,
+    pub saida_reservatorio: f64,
+    pub folga_volume: f64,
 }
 
 /// Só o que o Rust usa da seção `cultura` do config.yaml.

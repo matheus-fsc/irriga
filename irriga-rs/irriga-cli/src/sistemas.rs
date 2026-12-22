@@ -473,3 +473,92 @@ pub fn aspersores(args: Aspersores, json: bool) -> Result<(), String> {
         }
     })
 }
+
+#[derive(Args)]
+pub struct Gravidade {
+    #[command(flatten)]
+    entrada: EntradaSimulacao,
+    #[arg(long, value_name = "METROS", value_parser = positivo, default_value_t = 2.0,
+        help = "Fundura total da cava do reservatório")]
+    profundidade: f64,
+    #[arg(
+        long,
+        help = "Procura no relevo o lugar mais barato por m² regado (senão usa o reservatório do projeto)"
+    )]
+    procurar: bool,
+}
+
+/// Gotejo por gravidade: mangueira da captação alta → reservatório escavado com lona → fita.
+pub fn gravidade(args: Gravidade, json: bool) -> Result<(), String> {
+    use irriga_core::gravidade;
+    let (dados, projeto) = args.entrada.carregar()?;
+    let mut op = opcoes_gotejo(&dados)?;
+    op.fora.clone_from(&projeto.fora);
+    op.azimute_graus = gotejo::azimute_do_plantio(&dados, &projeto);
+    let r = if args.procurar {
+        gravidade::melhor_local(&dados, args.profundidade, &op, 15.0, 250.0)
+            .map(|(_, r)| r)
+            .ok_or("Nenhum lugar com queda suficiente perto da lavoura")?
+    } else {
+        let prof = projeto
+            .reservatorio
+            .as_ref()
+            .map_or(args.profundidade, |r| r.profundidade_m);
+        let pos = projeto
+            .reservatorio
+            .as_ref()
+            .map(|r| [r.x, r.y])
+            .ok_or("O projeto não tem reservatório: use --procurar ou ponha um na interface")?;
+        gravidade::projetar_em(&dados, pos, prof, &op, true)?
+    };
+    let g = &r.gotejo;
+    let area: f64 = g.setores.iter().map(|s| s.area_m2).sum();
+    let resposta = json!({
+        "reservatorio": r.reservatorio,
+        "cota_terreno": r.cota_terreno,
+        "cota_agua_min": r.cota_agua_min,
+        "mangueira_extra_m": r.mangueira_extra_m,
+        "vazao_entrada_m3h": r.vazao_entrada_m3h,
+        "volume_dia_m3": r.volume_dia_m3,
+        "demanda_dia_m3": r.demanda_dia_m3,
+        "cobertura": r.cobertura,
+        "area_fita_m2": area,
+        "area_max_m2": r.area_max_m2,
+        "setores": g.setores.len(),
+        "horas_rega_pico": g.horas_dia_pico * r.cobertura,
+        "volume_util_m3": r.volume_util_m3,
+        "cava": {"lado_topo_m": r.lado_topo_m, "lado_fundo_m": r.lado_fundo_m, "profundidade_m": r.profundidade_m,
+                 "escavacao_m3": r.escavacao_m3, "lona_m2": r.lona_m2},
+        "custo_total": r.custo_total,
+        "compra": resumo_compra(&g.materiais),
+        "avisos": r.avisos.iter().chain(&g.avisos).collect::<Vec<_>>(),
+    });
+    emitir(json, &resposta, || {
+        println!(
+            "Reservatório em ({:.0}, {:.0}) · terreno {:.1} m · água (mín.) {:.1} m · mangueira nova {:.0} m",
+            r.reservatorio[0], r.reservatorio[1], r.cota_terreno, r.cota_agua_min, r.mangueira_extra_m
+        );
+        println!(
+            "Chega {:.2} m³/h = {:.0} m³/dia · a fita pede {:.0} m³/dia no pico ({:.0} % coberto) · área com fita {:.0} m², a água dá para ~{:.0} m²",
+            r.vazao_entrada_m3h, r.volume_dia_m3, r.demanda_dia_m3, 100.0 * r.cobertura, area, r.area_max_m2
+        );
+        println!(
+            "{} setores · rega no pico {:.1} h/dia · {:.1} registros/dia · gasolina 0",
+            g.setores.len(),
+            g.horas_dia_pico * r.cobertura,
+            g.trocas_dia_pico
+        );
+        println!(
+            "Cava: {:.0} m³ úteis → {:.1} × {:.1} m em cima, {:.1} m no fundo, {:.1} m de fundura · escavação {:.0} m³ · lona {:.0} m²",
+            r.volume_util_m3, r.lado_topo_m, r.lado_topo_m, r.lado_fundo_m, r.profundidade_m, r.escavacao_m3, r.lona_m2
+        );
+        println!("Compra: R$ {:.0}", r.custo_total);
+        imprimir_itens(&g.materiais);
+        if r.recorte.is_some() {
+            println!("(a parte mais longe do reservatório ficou sem fita para caber na água da mangueira)");
+        }
+        for a in r.avisos.iter().chain(&g.avisos) {
+            println!("AVISO: {a}");
+        }
+    })
+}

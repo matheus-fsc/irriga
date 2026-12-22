@@ -145,6 +145,7 @@ pub fn projeto(comando: ProjetoCmd, json: bool) -> Result<(), String> {
                 rotacao: 1.0,
                 fora: Vec::new(),
                 direcao_plantio: None,
+                reservatorio: None,
                 extra: Default::default(),
             };
             gravacao::novo(&saida, &autor, novo, json)

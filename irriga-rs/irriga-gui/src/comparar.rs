@@ -7,6 +7,7 @@ use egui::{Context, DragValue, Grid, RichText, ScrollArea};
 use irriga_core::aspersao::{self, Arranjo, OpcoesAspersao};
 use irriga_core::custos::{self, CustoOpcao, Premissas};
 use irriga_core::gotejo::{self, OpcoesGotejo, ResultadoGotejo};
+use irriga_core::gravidade::{self, ResultadoGravidade};
 use irriga_core::{simular, Dados, Materiais, Projeto};
 use std::sync::Arc;
 
@@ -19,6 +20,18 @@ pub struct Saida {
     pub listas: Vec<(String, Materiais)>,
     pub indisponivel: Option<String>,
     pub gotejo: Option<ResultadoGotejo>,
+    /// gotejo por gravidade (só quando o projeto tem reservatório)
+    pub gravidade: Option<ResultadoGravidade>,
+}
+
+impl Saida {
+    /// Gotejo mostrado na aba Gotejo: o por gravidade quando há reservatório, senão o com bomba.
+    pub fn gotejo_exibido(&self) -> Option<&ResultadoGotejo> {
+        self.gravidade
+            .as_ref()
+            .map(|r| &r.gotejo)
+            .or(self.gotejo.as_ref())
+    }
 }
 
 /// Parâmetros que o produtor ajusta na janela.
@@ -83,6 +96,24 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
         }))
         .unwrap_or_else(|_| Err("o cálculo do gotejo falhou".into()))
     };
+    // gotejo por gravidade a partir do reservatório do projeto (mangueira da captação alta)
+    let mut erro_gravidade = None;
+    let grav = if projeto.reservatorio.is_some() && !d.cfg.catalogo_gotejo.is_empty() {
+        let op = opcoes_gravidade(d, projeto, par);
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            gravidade::projetar(d, projeto, &op)
+        }))
+        .unwrap_or_else(|_| Err("o cálculo falhou".into()));
+        match r {
+            Ok(r) => Some(r),
+            Err(e) => {
+                erro_gravidade = Some(format!("Gravidade: {e}"));
+                None
+            }
+        }
+    } else {
+        None
+    };
     let (mut indisponivel, gotejo) = match gotejo {
         Ok(g) => {
             let mut o = custos::opcao_gotejo(d, &g, pr, "Gotejo setorizado");
@@ -118,12 +149,41 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
             }
         }
     }
+    if let Some(r) = &grav {
+        let nome = "Gotejo por gravidade (reservatório)";
+        let mut o = custos::opcao_gotejo(d, &r.gotejo, pr, nome);
+        let com_fita: f64 = r.gotejo.setores.iter().map(|s| s.area_m2).sum();
+        o.area_nao_irrigada_m2 = (d.grade.n_dentro() as f64 - com_fita * r.cobertura).max(0.0);
+        opcoes.push(o);
+        listas.push((nome.to_string(), r.gotejo.materiais.clone()));
+    }
+    if let Some(e) = erro_gravidade {
+        indisponivel = Some(match indisponivel {
+            Some(m) => format!("{m} · {e}"),
+            None => e,
+        });
+    }
     Saida {
         custos: custos::comparar(&opcoes, pr),
         listas,
         indisponivel,
         gotejo,
+        gravidade: grav,
     }
+}
+
+/// Opções do gotejo por gravidade (mesmas escolhas da janela: cenário, fita, direção, áreas fora).
+pub fn opcoes_gravidade(d: &Dados, projeto: &Projeto, par: &Parametros) -> OpcoesGotejo {
+    let pr = &par.premissas;
+    let mut op = OpcoesGotejo::padrao(d);
+    op.cenario.clone_from(&pr.cenario);
+    op.ciclo_dias = pr.ciclo_dias_silagem;
+    op.fora.clone_from(&projeto.fora);
+    op.azimute_graus = gotejo::azimute_do_plantio(d, projeto);
+    op.espacamento_linhas_m =
+        d.cfg.espacamento_fileiras_m() * f64::from(par.fileiras_por_fita.max(1));
+    op.emissor.vida_safras = par.vida_fita;
+    op
 }
 
 /// Estado da comparação (janela + cálculo em segundo plano com espera de 300 ms).

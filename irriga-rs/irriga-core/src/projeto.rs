@@ -27,8 +27,25 @@ pub struct Projeto {
     /// direção das fileiras deste projeto (graus); None = a do config; negativo = livre (o programa escolhe)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub direcao_plantio: Option<f64>,
+    /// reservatório escavado (modo gravidade); None = gotejo com bomba no córrego
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reservatorio: Option<Reservatorio>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// Reservatório escavado com lona, cheio pela mangueira da captação alta (ver `gravidade`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Reservatorio {
+    pub x: f64,
+    pub y: f64,
+    /// profundidade total da cava (m)
+    #[serde(default = "profundidade_padrao")]
+    pub profundidade_m: f64,
+}
+
+fn profundidade_padrao() -> f64 {
+    2.0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

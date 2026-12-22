@@ -243,7 +243,7 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
         .on_hover_text("Testa a margem do córrego a cada 12 m. Desmarcado: usa a bomba do projeto (arraste no mapa).");
 
     let saida = app.comparacao.saida.as_ref();
-    let Some(g) = saida.and_then(|s| s.gotejo.as_ref()) else {
+    let Some(g) = saida.and_then(|s| s.gotejo_exibido()) else {
         match saida.and_then(|s| s.indisponivel.as_ref()) {
             Some(m) => {
                 ui.label(RichText::new(format!("Gotejo indisponível: {m}")).color(tema::AMARELO))
@@ -254,6 +254,57 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
     };
     if app.comparacao.calculando() {
         ui.label(tema::suave("Recalculando…"));
+    }
+    let grav = saida.and_then(|s| s.gravidade.as_ref());
+    if let Some(r) = grav {
+        tema::secao(ui, "Reservatório e mangueira");
+        Grid::new("ind_gravidade")
+            .num_columns(2)
+            .spacing([18.0, 5.0])
+            .show(ui, |ui| {
+                let mut linha = |a: &str, b: String| {
+                    ui.label(tema::suave(a));
+                    ui.label(RichText::new(b).strong());
+                    ui.end_row();
+                };
+                linha("Água que chega", format!("{:.2} m³/h", r.vazao_entrada_m3h));
+                linha("Por dia", format!("{:.0} m³", r.volume_dia_m3));
+                linha("Fita no pico", format!("{:.0} m³/dia", r.demanda_dia_m3));
+                linha("Coberto", format!("{:.0} %", 100.0 * r.cobertura));
+                linha(
+                    "Mangueira 1\" nova",
+                    format!("{:.0} m", r.mangueira_extra_m),
+                );
+                linha(
+                    "Terreno · água",
+                    format!("{:.1} · {:.1} m", r.cota_terreno, r.cota_agua_min),
+                );
+                linha("Volume útil", format!("{:.0} m³", r.volume_util_m3));
+                linha(
+                    "Cava (topo)",
+                    format!("{:.1} × {:.1} m", r.lado_topo_m, r.lado_topo_m),
+                );
+                linha(
+                    "Fundo · fundura",
+                    format!("{:.1} m · {:.1} m", r.lado_fundo_m, r.profundidade_m),
+                );
+                linha("Escavação", format!("{:.0} m³", r.escavacao_m3));
+                linha(
+                    "Retro ou à mão",
+                    format!(
+                        "~{:.0} h ou ~{:.0} dias",
+                        r.horas_retro, r.dias_escavacao_manual
+                    ),
+                );
+                linha("Lona", format!("{:.0} m²", r.lona_m2));
+                linha("Compra total", format!("R$ {:.0}", r.custo_total));
+            });
+        if r.recorte.is_some() {
+            ui.add(Label::new(tema::suave("Linha amarela tracejada = limite da água: além dela fica sem fita, para caber no que a mangueira entrega no pico.")).wrap());
+        }
+        for a in &r.avisos {
+            ui.add(Label::new(RichText::new(a).color(tema::AMARELO)).wrap());
+        }
     }
     tema::secao(ui, "Traçado");
     ui.add(Label::new(crate::comparar::tracado(g)).wrap());
@@ -273,7 +324,14 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
             linha("Trechos (conectores)", format!("{}", g.linhas.len()));
             linha("Fita", format!("{:.0} m", g.comprimento_total_m));
             linha("Setores", format!("{}", g.setores.len()));
-            linha("Bomba no pico", format!("{:.1} h/dia", g.horas_dia_pico));
+            if grav.is_some() {
+                linha(
+                    "Rega no pico",
+                    format!("{:.1} h/dia (sem bomba)", g.horas_dia_pico),
+                );
+            } else {
+                linha("Bomba no pico", format!("{:.1} h/dia", g.horas_dia_pico));
+            }
             linha("Registros por dia", format!("{:.1}", g.trocas_dia_pico));
             linha("Gasolina", format!("{:.0} L/safra", g.combustivel_l_safra));
             linha(
@@ -294,7 +352,11 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
             for (i, h) in g.hid.iter().enumerate() {
                 ui.label(format!("{}", i + 1));
                 ui.label(format!("{:.1}", h.vazao_m3h));
-                ui.label(format!("{:.0} %", 100.0 * h.rotacao));
+                if grav.is_some() {
+                    ui.label("—");
+                } else {
+                    ui.label(format!("{:.0} %", 100.0 * h.rotacao));
+                }
                 ui.label(format!("{:.1}", h.p_entrada_mca));
                 ui.label(format!("{:.0}", h.horas_safra));
                 ui.end_row();
