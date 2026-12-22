@@ -177,9 +177,11 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
             "1 linha de fita a cada 1,6 m (2 fileiras de milho a 0,8 m).",
         ));
     }
-    ui.label(tema::suave(
-        "Arraste a BOMBA no mapa para mudar a captação; o traçado se refaz.",
-    ));
+    ui.label(tema::suave(if app.comparacao.parametros.otimizar_bomba {
+        "A bomba fica onde o gotejo sai mais barato na margem do córrego (desmarque no painel da direita para escolher)."
+    } else {
+        "Arraste a BOMBA no mapa para mudar a captação; o traçado se refaz."
+    }));
     tema::secao(ui, "Setores · ordem da rega");
     let Some(g) = app
         .comparacao
