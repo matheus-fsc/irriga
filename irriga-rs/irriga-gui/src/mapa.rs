@@ -18,6 +18,17 @@ const AGUA: [Color32; 5] = [
     Color32::from_rgb(23, 63, 143),
     Color32::from_rgb(11, 31, 85),
 ];
+/// Cores dos setores de gotejo (mapa e lista).
+pub const CORES_SETOR: [Color32; 8] = [
+    Color32::from_rgb(102, 194, 165),
+    Color32::from_rgb(252, 141, 98),
+    Color32::from_rgb(141, 160, 203),
+    Color32::from_rgb(231, 138, 195),
+    Color32::from_rgb(166, 216, 84),
+    Color32::from_rgb(255, 217, 47),
+    Color32::from_rgb(229, 196, 148),
+    Color32::from_rgb(179, 179, 179),
+];
 const LAVOURA: Color32 = Color32::from_rgb(245, 230, 99);
 const CORREGO: Color32 = Color32::from_rgb(95, 208, 255);
 const FUNDO_MAPA: Color32 = Color32::from_rgb(14, 18, 23);
@@ -223,7 +234,13 @@ impl MapaUi {
             self.desenhar_rede(&painter, camera, rect, vista);
         }
         self.desenhar_objetos(&painter, camera, rect, vista);
-        legenda(&painter, rect, camera, vista.dados.demanda.lamina_bruta_mm);
+        legenda(
+            &painter,
+            rect,
+            camera,
+            vista.dados.demanda.lamina_bruta_mm,
+            so_gotejo,
+        );
         painter.rect_stroke(rect, 0, Stroke::new(1.0, tema::BORDA), StrokeKind::Inside);
         acao
     }
@@ -257,12 +274,14 @@ impl MapaUi {
                         (camera.escala * fator).clamp(escala_base * 0.4, maxima),
                     );
                 }
-                let cursor = match alvo(*camera, rect, vista.projeto, pos) {
+                let cursor = match alvo_vista(*camera, rect, vista, pos) {
                     Some(Alvo::Canhao(i)) if vista.projeto.canhoes[i].travado => {
                         egui::CursorIcon::PointingHand
                     }
                     Some(_) => egui::CursorIcon::Grab,
-                    None if vista.adicionar => egui::CursorIcon::Crosshair,
+                    None if vista.adicionar && vista.gotejo.is_none() => {
+                        egui::CursorIcon::Crosshair
+                    }
                     None => egui::CursorIcon::Grab,
                 };
                 ctx.set_cursor_icon(cursor);
@@ -275,7 +294,7 @@ impl MapaUi {
                 let atingido = if resposta.drag_started_by(Middle) {
                     None
                 } else {
-                    alvo(*camera, rect, vista.projeto, origem)
+                    alvo_vista(*camera, rect, vista, origem)
                 };
                 match atingido {
                     Some(Alvo::Canhao(i)) if vista.projeto.canhoes[i].travado => {
@@ -356,7 +375,7 @@ impl MapaUi {
             return acao;
         }
         if let Some(pos) = resposta.interact_pointer_pos() {
-            let atingido = alvo(*camera, rect, vista.projeto, pos);
+            let atingido = alvo_vista(*camera, rect, vista, pos);
             if resposta.clicked_by(Secondary) && atingido.is_none() {
                 let p = camera.utm(rect, pos);
                 if let Some(k) = vista.projeto.fora.iter().position(|f| f.contem(p[0], p[1])) {
@@ -367,13 +386,18 @@ impl MapaUi {
                 return match atingido {
                     Some(Alvo::Canhao(i)) => Some(AcaoMapa::Remover(i)),
                     Some(Alvo::Bomba) => None,
-                    None => Some(AcaoMapa::Adicionar(camera.utm(rect, pos))),
+                    None if vista.gotejo.is_none() => {
+                        Some(AcaoMapa::Adicionar(camera.utm(rect, pos)))
+                    }
+                    None => None,
                 };
             }
             if resposta.clicked_by(Primary) {
                 return match atingido {
                     Some(Alvo::Canhao(i)) => Some(AcaoMapa::Selecionar(Some(i))),
-                    None if vista.adicionar => Some(AcaoMapa::Adicionar(camera.utm(rect, pos))),
+                    None if vista.adicionar && vista.gotejo.is_none() => {
+                        Some(AcaoMapa::Adicionar(camera.utm(rect, pos)))
+                    }
                     _ => Some(AcaoMapa::Selecionar(None)),
                 };
             }
@@ -468,7 +492,7 @@ impl MapaUi {
         let dados = vista.dados;
         let minima = dados.cfg.movel.pressao_minima_aceita_mca;
         let hid = |i| vista.resultado.and_then(|r| r.canhoes.get(i));
-        let bomba = camera.tela(rect, vista.projeto.bomba);
+        let bomba = camera.tela(rect, vista.gotejo.map_or(vista.projeto.bomba, |g| g.bomba));
         let fantasma = match self.arraste {
             Some(Arraste::Objeto { alvo, fantasma, .. }) => Some((alvo, fantasma)),
             _ => None,
@@ -533,6 +557,16 @@ fn coordenadas(projeto: &Projeto, alvo: Alvo) -> Pt {
         Alvo::Bomba => projeto.bomba,
         Alvo::Canhao(i) => [projeto.canhoes[i].x, projeto.canhoes[i].y],
     }
+}
+
+/// Alvo sob o cursor respeitando a aba: no gotejo os canhões estão escondidos (só a bomba).
+fn alvo_vista(camera: Camera, rect: Rect, vista: &Vista<'_>, pos: Pos2) -> Option<Alvo> {
+    // no gotejo a bomba desenhada é a do traçado; só dá para arrastar quando ela é a do projeto
+    let bomba_do_projeto = vista.gotejo.is_none_or(|g| {
+        (g.bomba[0] - vista.projeto.bomba[0]).hypot(g.bomba[1] - vista.projeto.bomba[1]) < 0.5
+    });
+    alvo(camera, rect, vista.projeto, pos)
+        .filter(|a| vista.gotejo.is_none() || (*a == Alvo::Bomba && bomba_do_projeto))
 }
 
 fn alvo(camera: Camera, rect: Rect, projeto: &Projeto, pos: Pos2) -> Option<Alvo> {
@@ -711,9 +745,9 @@ fn etiqueta(p: &Painter, pos: Pos2, texto: &str, cor: Color32) {
     p.galley(rect.min, texto, tema::TEXTO);
 }
 
-fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
+fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64, gotejo: bool) {
     let origem = rect.left_top() + vec2(12.0, 12.0);
-    let bloco = Rect::from_min_size(origem, vec2(135.0, 153.0));
+    let bloco = Rect::from_min_size(origem, vec2(150.0, if gotejo { 117.0 } else { 153.0 }));
     let fundo = FUNDO_MAPA.gamma_multiply(0.91);
     p.rect(
         bloco,
@@ -722,7 +756,7 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
         Stroke::new(1.0, tema::BORDA),
         StrokeKind::Inside,
     );
-    let itens = [
+    let itens_canhao = [
         ("Lavoura", LAVOURA),
         ("Córrego / brejo", CORREGO),
         ("Cano 75 mm", COR_CANO_75),
@@ -732,52 +766,88 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
         ("Bomba", tema::AZUL),
         ("Pouca água", tema::VERMELHO),
     ];
-    for (i, (nome, cor)) in itens.into_iter().enumerate() {
-        let centro = origem + vec2(14.0, 14.0 + i as f32 * 18.0);
-        match i {
-            0..=3 => {
-                p.line_segment(
-                    [centro - vec2(5.0, 0.0), centro + vec2(5.0, 0.0)],
-                    Stroke::new(
-                        if i == 2 {
-                            4.5
-                        } else if i == 3 {
-                            2.6
-                        } else {
-                            2.0
-                        },
-                        cor,
-                    ),
-                );
+    if gotejo {
+        let itens = [
+            ("Lavoura", LAVOURA),
+            ("Córrego / brejo", CORREGO),
+            ("Fita (cor = setor)", CORES_SETOR[0]),
+            ("Cano/mangueira 50", COR_CANO_50),
+            ("Registro do setor", Color32::WHITE),
+            ("Bomba", tema::AZUL),
+        ];
+        for (i, (nome, cor)) in itens.into_iter().enumerate() {
+            let centro = origem + vec2(14.0, 14.0 + i as f32 * 18.0);
+            match i {
+                0..=3 => {
+                    p.line_segment(
+                        [centro - vec2(5.0, 0.0), centro + vec2(5.0, 0.0)],
+                        Stroke::new(2.4, cor),
+                    );
+                }
+                4 => {
+                    p.circle_filled(centro, 5.0, Color32::from_black_alpha(210));
+                    p.circle_stroke(centro, 5.0, Stroke::new(1.2, CORES_SETOR[1]));
+                }
+                _ => {
+                    p.rect_filled(Rect::from_center_size(centro, vec2(8.0, 8.0)), 1, cor);
+                }
             }
-            4 => {
-                p.circle_filled(centro, 4.0, cor);
-            }
-            5 => {
-                p.add(Shape::convex_polygon(
-                    [
-                        vec2(0.0, -5.0),
-                        vec2(5.0, 0.0),
-                        vec2(0.0, 5.0),
-                        vec2(-5.0, 0.0),
-                    ]
-                    .map(|d| centro + d)
-                    .to_vec(),
-                    cor,
-                    Stroke::NONE,
-                ));
-            }
-            _ => {
-                p.rect_filled(Rect::from_center_size(centro, vec2(8.0, 8.0)), 1, cor);
-            }
+            p.text(
+                centro + vec2(12.0, 0.0),
+                Align2::LEFT_CENTER,
+                nome,
+                FontId::proportional(11.0),
+                tema::TEXTO,
+            );
         }
-        p.text(
-            centro + vec2(12.0, 0.0),
-            Align2::LEFT_CENTER,
-            nome,
-            FontId::proportional(11.0),
-            tema::TEXTO,
-        );
+    } else {
+        for (i, (nome, cor)) in itens_canhao.into_iter().enumerate() {
+            let centro = origem + vec2(14.0, 14.0 + i as f32 * 18.0);
+            match i {
+                0..=3 => {
+                    p.line_segment(
+                        [centro - vec2(5.0, 0.0), centro + vec2(5.0, 0.0)],
+                        Stroke::new(
+                            if i == 2 {
+                                4.5
+                            } else if i == 3 {
+                                2.6
+                            } else {
+                                2.0
+                            },
+                            cor,
+                        ),
+                    );
+                }
+                4 => {
+                    p.circle_filled(centro, 4.0, cor);
+                }
+                5 => {
+                    p.add(Shape::convex_polygon(
+                        [
+                            vec2(0.0, -5.0),
+                            vec2(5.0, 0.0),
+                            vec2(0.0, 5.0),
+                            vec2(-5.0, 0.0),
+                        ]
+                        .map(|d| centro + d)
+                        .to_vec(),
+                        cor,
+                        Stroke::NONE,
+                    ));
+                }
+                _ => {
+                    p.rect_filled(Rect::from_center_size(centro, vec2(8.0, 8.0)), 1, cor);
+                }
+            }
+            p.text(
+                centro + vec2(12.0, 0.0),
+                Align2::LEFT_CENTER,
+                nome,
+                FontId::proportional(11.0),
+                tema::TEXTO,
+            );
+        }
     }
 
     let norte = rect.right_top() + vec2(-25.0, 17.0);
@@ -816,6 +886,9 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64) {
         Color32::WHITE,
     );
 
+    if gotejo {
+        return;
+    }
     let cor = Rect::from_min_size(rect.right_bottom() + vec2(-148.0, -61.0), vec2(136.0, 41.0));
     let cor = if b.x + 12.0 > cor.left() {
         cor.translate(vec2(0.0, -23.0))
@@ -908,16 +981,7 @@ fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
 
 /// Linhas de fita do gotejo coloridas por setor, com o nº do setor na entrada.
 fn desenhar_gotejo(p: &Painter, camera: Camera, rect: Rect, g: &ResultadoGotejo) {
-    const CORES: [Color32; 8] = [
-        Color32::from_rgb(102, 194, 165),
-        Color32::from_rgb(252, 141, 98),
-        Color32::from_rgb(141, 160, 203),
-        Color32::from_rgb(231, 138, 195),
-        Color32::from_rgb(166, 216, 84),
-        Color32::from_rgb(255, 217, 47),
-        Color32::from_rgb(229, 196, 148),
-        Color32::from_rgb(179, 179, 179),
-    ];
+    const CORES: [Color32; 8] = CORES_SETOR;
     for (k, s) in g.setores.iter().enumerate() {
         let cor = CORES[k % CORES.len()];
         for &i in &s.linhas {
@@ -935,7 +999,22 @@ fn desenhar_gotejo(p: &Painter, camera: Camera, rect: Rect, g: &ResultadoGotejo)
         p.line_segment([a, b], Stroke::new(2.6, COR_CANO_50));
     }
     for (k, s) in g.setores.iter().enumerate() {
-        let c = camera.tela(rect, s.entrada);
+        // número no meio da fita do setor (as entradas de setores vizinhos podem coincidir na cabeceira)
+        let (mut sx, mut sy, mut sw) = (0.0, 0.0, 0.0);
+        for &i in &s.linhas {
+            let l = &g.linhas[i];
+            sx += (l.a[0] + l.b[0]) / 2.0 * l.comprimento_m;
+            sy += (l.a[1] + l.b[1]) / 2.0 * l.comprimento_m;
+            sw += l.comprimento_m;
+        }
+        let c = camera.tela(
+            rect,
+            if sw > 0.0 {
+                [sx / sw, sy / sw]
+            } else {
+                s.entrada
+            },
+        );
         p.circle_filled(c, 9.0, Color32::from_black_alpha(210));
         p.circle_stroke(c, 9.0, Stroke::new(1.5, CORES[k % CORES.len()]));
         p.text(

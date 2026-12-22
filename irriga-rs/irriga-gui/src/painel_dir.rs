@@ -236,6 +236,9 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
     }
     ui.label(tema::suave("A fita segue a fileira do milho. \"Livre\" mostra quanto custaria se desse para virar o plantio."));
 
+    ui.checkbox(&mut app.comparacao.parametros.otimizar_bomba, "Procurar a melhor posição da bomba no córrego")
+        .on_hover_text("Testa a margem do córrego a cada 12 m. Desmarcado: usa a bomba do projeto (arraste no mapa).");
+
     let saida = app.comparacao.saida.as_ref();
     let Some(g) = saida.and_then(|s| s.gotejo.as_ref()) else {
         match saida.and_then(|s| s.indisponivel.as_ref()) {

@@ -261,6 +261,10 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
         "azimute_graus": r.azimute_graus,
         "cabeceira": r.cabeceira,
         "cabeceira_frac": r.cabeceira_frac,
+        "cabeceira_reta": r.cabeceira_reta,
+        "bomba": r.bomba,
+        "tes": r.tes,
+        "dobras": r.dobras,
         "linhas": r.linhas.len(),
         "comprimento_total_m": r.comprimento_total_m,
         "setores": setores,
@@ -304,10 +308,14 @@ pub fn descrever_tracado(r: &ResultadoGotejo) -> String {
     let linhas = format!("Linhas a {:.0}°", r.azimute_graus);
     match &r.cabeceira {
         Some(c) => format!(
-            "{linhas} · cabeceira a {:.0} % de cada linha ({} pontos), fita para os dois lados · rede de cano 50: {:.0} m",
+            "{linhas} · cabeceira {} a {:.0} % {} ({} entradas), fita para os dois lados · rede de cano 50: {:.0} m, {} tês, {} dobras",
+            if r.cabeceira_reta { "reta" } else { "acompanhando a lavoura" },
             100.0 * r.cabeceira_frac,
+            if r.cabeceira_reta { "do comprimento da lavoura" } else { "de cada linha" },
             c.len(),
             r.materiais.cano_50_m,
+            r.tes,
+            r.dobras,
         ),
         None => format!("{linhas} · cada linha alimentada pela ponta · rede de cano 50: {:.0} m", r.materiais.cano_50_m),
     }

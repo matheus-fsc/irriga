@@ -77,6 +77,13 @@ pub struct OpcoesGotejo {
     /// (cada linha alimentada pela ponta). `None` = o programa escolhe a mais barata (com o azimute).
     #[serde(default)]
     pub cabeceira: Option<f64>,
+    /// com `cabeceira` dada: true = cabeceira RETA (perpendicular às linhas, na fração do comprimento da
+    /// lavoura); false = passa pelo ponto `cabeceira` de cada linha (acompanha a lavoura, mas dobra mais)
+    #[serde(default)]
+    pub cabeceira_reta: bool,
+    /// procurar a posição da bomba ao longo da margem do córrego/brejo (a do projeto é o ponto de partida)
+    #[serde(default)]
+    pub otimizar_bomba: bool,
 }
 
 fn turno_padrao() -> f64 {
@@ -105,6 +112,8 @@ impl OpcoesGotejo {
             turno_dias: turno_padrao(),
             fora: Vec::new(),
             cabeceira: None,
+            cabeceira_reta: false,
+            otimizar_bomba: true,
         }
     }
 }
@@ -363,8 +372,15 @@ pub struct ResultadoGotejo {
     pub avisos: Vec<String>,
     /// cabeceira escolhida: o cano passa por estes pontos (None = linhas alimentadas pela ponta)
     pub cabeceira: Option<Vec<Pt>>,
-    /// fração de cada linha onde fica a cabeceira (−1 = sem cabeceira)
+    /// fração onde fica a cabeceira (−1 = sem cabeceira)
     pub cabeceira_frac: f64,
+    /// cabeceira reta (true) ou acompanhando cada linha (false)
+    pub cabeceira_reta: bool,
+    /// posição da bomba usada (pode ter sido otimizada)
+    pub bomba: Pt,
+    /// tês e dobras na rede de cano (ramificações)
+    pub tes: u32,
+    pub dobras: u32,
     /// trechos da rede de cano 50 (bomba → cabeceira/entradas), menor árvore
     pub canos: Vec<[Pt; 2]>,
     /// custo usado na escolha: compra + safras × (reposição + gasolina)
@@ -396,30 +412,71 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
         Some(a) => vec![a],
         None => (0..180).step_by(5).map(f64::from).collect(),
     };
-    let fracoes: Vec<f64> = match op.cabeceira {
-        Some(f) => vec![f],
-        None => vec![-1.0, 0.25, 0.35, 0.45, 0.5, 0.55, 0.65, 0.75],
+    let cabeceiras: Vec<(f64, bool)> = match op.cabeceira {
+        Some(f) => vec![(f, op.cabeceira_reta)],
+        None => {
+            let mut v = vec![(-1.0, false)];
+            for f in [0.25, 0.35, 0.45, 0.5, 0.55, 0.65, 0.75] {
+                v.push((f, false));
+                v.push((f, true));
+            }
+            v
+        }
     };
-    let mut melhor: Option<ResultadoGotejo> = None;
     let mut primeiro_erro = None;
-    for &az in &azimutes {
-        for &f in &fracoes {
-            let mut o = op.clone();
-            o.azimute_graus = Some(az);
-            o.cabeceira = Some(f);
-            match projetar_fixo(d, bomba, &o) {
-                Ok(r) => {
-                    if melhor.as_ref().is_none_or(|m| r.pontuacao < m.pontuacao - 1e-9) {
-                        melhor = Some(r);
+    let mut melhor_em = |bomba: Pt, azs: &[f64], melhor: &mut Option<ResultadoGotejo>| {
+        for &az in azs {
+            for &(f, reta) in &cabeceiras {
+                let mut o = op.clone();
+                o.azimute_graus = Some(az);
+                o.cabeceira = Some(f);
+                o.cabeceira_reta = reta;
+                match projetar_fixo(d, bomba, &o) {
+                    Ok(r) => {
+                        if melhor.as_ref().is_none_or(|m| r.pontuacao < m.pontuacao - 1e-9) {
+                            *melhor = Some(r);
+                        }
+                    }
+                    Err(e) => {
+                        primeiro_erro.get_or_insert(e);
                     }
                 }
-                Err(e) => {
-                    primeiro_erro.get_or_insert(e);
-                }
+            }
+        }
+    };
+    // 1) direção e cabeceira com a bomba do projeto
+    let mut melhor = None;
+    melhor_em(bomba, &azimutes, &mut melhor);
+    // 2) bomba ao longo da margem (a cada ~12 m, até 80 m da lavoura) com a direção escolhida
+    if op.otimizar_bomba {
+        if let Some(az) = melhor.as_ref().map(|m: &ResultadoGotejo| m.azimute_graus) {
+            for p in candidatos_bomba(d, 12.0, 80.0) {
+                melhor_em(p, &[az], &mut melhor);
             }
         }
     }
     melhor.ok_or_else(|| primeiro_erro.unwrap_or_else(|| "nenhum traçado de gotejo possível".into()))
+}
+
+/// Pontos da margem do CÓRREGO (o brejo seca em junho, então não serve) a cada `passo` m, a no máximo `distancia_max` m da lavoura.
+pub fn candidatos_bomba(d: &Dados, passo: f64, distancia_max: f64) -> Vec<Pt> {
+    let borda = d.geo.lavoura.borda();
+    let mut saida: Vec<Pt> = Vec::new();
+    for linha in [&d.geo.corrego.0] {
+        for w in linha.windows(2) {
+            let l = distancia(w[0], w[1]);
+            let n = (l / passo).ceil().max(1.0) as usize;
+            for k in 0..n {
+                let t = k as f64 / n as f64;
+                let p = [w[0][0] + t * (w[1][0] - w[0][0]), w[0][1] + t * (w[1][1] - w[0][1])];
+                let perto = distancia(p, borda.mais_proximo(p)) <= distancia_max;
+                if perto && !saida.iter().any(|q| distancia(*q, p) < passo * 0.5) {
+                    saida.push(p);
+                }
+            }
+        }
+    }
+    saida
 }
 
 /// Projeto com azimute e cabeceira dados (None → automático só para o azimute por nº de linhas).
@@ -463,7 +520,10 @@ pub fn projetar_fixo(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<Resultad
         return Err("Polígono sem linhas de gotejo com o espaçamento e azimute escolhidos".into());
     }
     let frac = op.cabeceira.unwrap_or(-1.0);
-    let (linhas, cabeceira) = if frac >= 0.0 {
+    let (linhas, cabeceira) = if frac >= 0.0 && op.cabeceira_reta {
+        let (l, c) = dividir_na_cabeceira_reta(linhas, &d.geo.lavoura, azimute_graus, frac);
+        (l, Some(c))
+    } else if frac >= 0.0 {
         let (l, c) = dividir_na_cabeceira(linhas, frac);
         (l, Some(c))
     } else {
@@ -654,6 +714,24 @@ pub fn projetar_fixo(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<Resultad
             });
         }
     }
+    // ramificações: tê onde a rede se divide, joelho onde dobra (> 20°)
+    let (tes, dobras) = conexoes_rede(&canos);
+    if tes > 0 {
+        materiais.itens.push(Item {
+            item: "Tê 50 mm (ramificação da rede)".into(),
+            quantidade: tes,
+            preco_unit: cfg.precos.te_50,
+            obs: "Onde o cano se divide".into(),
+        });
+    }
+    if dobras > 0 {
+        materiais.itens.push(Item {
+            item: "Joelho/curva 50 mm (dobra da rede)".into(),
+            quantidade: dobras,
+            preco_unit: cfg.precos_baixa_pressao.get("joelho_50").copied().unwrap_or(0.0),
+            obs: "[ESTIMATIVA] onde o cano muda de direção".into(),
+        });
+    }
     let premissas = cfg.custos.clone().unwrap_or_default();
     let pontuacao = materiais.total_sem_opcionais()
         + f64::from(premissas.safras_horizonte)
@@ -675,6 +753,10 @@ pub fn projetar_fixo(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<Resultad
         avisos,
         cabeceira,
         cabeceira_frac: frac,
+        cabeceira_reta: op.cabeceira_reta && frac >= 0.0,
+        bomba,
+        tes,
+        dobras,
         canos,
         pontuacao,
     })
@@ -728,6 +810,72 @@ fn ponto_mais_proximo(p: Pt, a: Pt, b: Pt) -> Pt {
         0.0
     };
     [a[0] + t * dx, a[1] + t * dy]
+}
+
+/// Conta tês (Σ grau−2 nos nós de grau ≥ 3) e dobras (nós de grau 2 com desvio > 20°) da rede.
+pub fn conexoes_rede(arestas: &[[Pt; 2]]) -> (u32, u32) {
+    let mut nos: Vec<(Pt, Vec<Pt>)> = Vec::new();
+    for &[a, b] in arestas {
+        for (p, q) in [(a, b), (b, a)] {
+            match nos.iter_mut().find(|(n, _)| distancia(*n, p) < 1e-6) {
+                Some((_, viz)) => viz.push(q),
+                None => nos.push((p, vec![q])),
+            }
+        }
+    }
+    let (mut tes, mut dobras) = (0, 0);
+    for (p, viz) in &nos {
+        match viz.len() {
+            0 | 1 => {}
+            2 => {
+                let (u, v) = ([viz[0][0] - p[0], viz[0][1] - p[1]], [viz[1][0] - p[0], viz[1][1] - p[1]]);
+                let cos = (u[0] * v[0] + u[1] * v[1]) / (u[0].hypot(u[1]) * v[0].hypot(v[1])).max(1e-12);
+                // reto = 180° entre os dois trechos (cos = −1); dobra se desvia mais de 20°
+                if cos > -(20f64.to_radians().cos()) {
+                    dobras += 1;
+                }
+            }
+            n => tes += (n - 2) as u32,
+        }
+    }
+    (tes, dobras)
+}
+
+/// Cabeceira RETA, perpendicular às linhas, na fração `frac` do comprimento da lavoura na direção das linhas.
+/// Linha que cruza vira 2 laterais com a entrada na cabeceira; linha que não cruza é alimentada pela ponta mais
+/// perto da cabeceira (a rede de cano chega até ela). Retorna (laterais, pontos da cabeceira).
+pub fn dividir_na_cabeceira_reta(
+    linhas: Vec<LinhaGotejo>,
+    lavoura: &Poligono,
+    azimute_graus: f64,
+    frac: f64,
+) -> (Vec<LinhaGotejo>, Vec<Pt>) {
+    let (sen, cos) = azimute_graus.to_radians().sin_cos();
+    let o = lavoura.0.first().copied().unwrap_or([0.0, 0.0]);
+    let u = |p: Pt| (p[0] - o[0]) * cos + (p[1] - o[1]) * sen;
+    let (umin, umax) = lavoura
+        .0
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &p| (a.min(u(p)), b.max(u(p))));
+    let uc = umin + frac.clamp(0.0, 1.0) * (umax - umin);
+    let (mut tras, mut frente, mut cabeceira) = (Vec::new(), Vec::new(), Vec::new());
+    for l in linhas {
+        let (a, b) = if u(l.a) <= u(l.b) { (l.a, l.b) } else { (l.b, l.a) };
+        let (ua, ub) = (u(a), u(b));
+        if uc >= ua + 1.0 && uc <= ub - 1.0 {
+            let t = (uc - ua) / (ub - ua);
+            let c = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+            cabeceira.push(c);
+            tras.push(LinhaGotejo { a: c, b: a, comprimento_m: uc - ua });
+            frente.push(LinhaGotejo { a: c, b, comprimento_m: ub - uc });
+        } else if uc < ua + 1.0 {
+            frente.push(LinhaGotejo { a, b, comprimento_m: l.comprimento_m });
+        } else {
+            tras.push(LinhaGotejo { a: b, b: a, comprimento_m: l.comprimento_m });
+        }
+    }
+    tras.extend(frente);
+    (tras, cabeceira)
 }
 
 /// Corta cada linha na fração `frac` do seu comprimento: viram 2 laterais com a entrada (a) no ponto de corte.

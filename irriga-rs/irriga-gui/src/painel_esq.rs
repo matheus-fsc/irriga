@@ -1,24 +1,30 @@
 use egui::{Align2, Button, ComboBox, DragValue, FontId, Pos2, Rect, RichText, Sense, Ui};
 use serde_json::json;
 
-use crate::{app::App, tema};
+use crate::{
+    app::{Aba, App},
+    tema,
+};
 
 pub fn mostrar(ui: &mut Ui, app: &mut App) {
-    egui::Panel::bottom("abrir_catalogo")
-        .resizable(false)
-        .show_separator_line(false)
-        .frame(egui::Frame::new().inner_margin(egui::Margin {
-            top: 8,
-            ..egui::Margin::ZERO
-        }))
-        .show(ui, |ui| {
-            if ui
-                .button(RichText::new("Catálogo de canhões (dimensionar)…").color(tema::VERDE))
-                .clicked()
-            {
-                app.catalogo_aberto = true;
-            }
-        });
+    let aba = app.aba;
+    if aba == Aba::Canhao {
+        egui::Panel::bottom("abrir_catalogo")
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(egui::Frame::new().inner_margin(egui::Margin {
+                top: 8,
+                ..egui::Margin::ZERO
+            }))
+            .show(ui, |ui| {
+                if ui
+                    .button(RichText::new("Catálogo de canhões (dimensionar)…").color(tema::VERDE))
+                    .clicked()
+                {
+                    app.catalogo_aberto = true;
+                }
+            });
+    }
     egui::ScrollArea::vertical()
         .id_salt("conteudo_esquerda")
         .show(ui, |ui| {
@@ -54,6 +60,23 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
                 }
             });
 
+            tema::secao(ui, "Área da lavoura");
+            area(ui, app);
+            match aba {
+                Aba::Gotejo => {
+                    gotejo(ui, app);
+                    return;
+                }
+                Aba::Comparar => {
+                    ui.add_space(6.0);
+                    ui.label(tema::suave(
+                        "As opções são calculadas com este projeto: posições dos canhões, bomba e áreas fora. \
+                         Mude na aba Canhão ou Gotejo e a comparação se refaz.",
+                    ));
+                    return;
+                }
+                Aba::Canhao => {}
+            }
             tema::secao(ui, "Canhões · ordem da rega");
             lista(ui, app);
             ui.horizontal(|ui| {
@@ -82,27 +105,6 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
                 }
             });
             ui.checkbox(&mut app.adicionar, "Adicionar ao clicar");
-            ui.horizontal(|ui| {
-                let desenhando = app.desenhando_fora.is_some();
-                if ui.selectable_label(desenhando, "Desenhar área fora")
-                    .on_hover_text("Marca um pedaço da lavoura que não será irrigado (canto caro, encharcado, sequeiro). Clique direito numa área para remover.")
-                    .clicked()
-                {
-                    app.desenhando_fora = if desenhando { None } else { Some(Vec::new()) };
-                }
-                let n = app.projeto.fora.len();
-                if n > 0 {
-                    ui.label(tema::suave(format!("{n} área(s) fora")));
-                }
-            });
-            if let Some(r) = app.resultado() {
-                let total = app.dados.grade.n_dentro() as f64;
-                ui.label(tema::suave(format!(
-                    "Área irrigada {:.0} m² ({:.0} % da lavoura)",
-                    r.area_irrigada_m2,
-                    100.0 * r.area_irrigada_m2 / total.max(1.0)
-                )));
-            }
             ui.label(tema::suave("Modelo para novos"));
             escolher_modelo(
                 ui,
@@ -118,6 +120,104 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
                 ui.label(tema::suave("Selecione um canhão na lista ou no mapa."));
             }
         });
+}
+
+fn area(ui: &mut Ui, app: &mut App) {
+    ui.horizontal(|ui| {
+        let desenhando = app.desenhando_fora.is_some();
+        if ui.selectable_label(desenhando, "Desenhar área fora")
+            .on_hover_text("Marca um pedaço da lavoura que não será irrigado (canto caro, encharcado, sequeiro). Clique direito numa área para remover.")
+            .clicked()
+        {
+            app.desenhando_fora = if desenhando { None } else { Some(Vec::new()) };
+        }
+        let n = app.projeto.fora.len();
+        if n > 0 {
+            ui.label(tema::suave(format!("{n} área(s) fora")));
+        }
+    });
+    if app.aba != Aba::Canhao {
+        if let Some(g) = app
+            .comparacao
+            .saida
+            .as_ref()
+            .and_then(|s| s.gotejo.as_ref())
+        {
+            let total = app.dados.grade.n_dentro() as f64;
+            let irrigada: f64 = g.setores.iter().map(|s| s.area_m2).sum();
+            ui.label(tema::suave(format!(
+                "Área com fita {:.0} m² ({:.0} % da lavoura)",
+                irrigada,
+                100.0 * irrigada / total.max(1.0)
+            )));
+        }
+    } else if let Some(r) = app.resultado() {
+        let total = app.dados.grade.n_dentro() as f64;
+        ui.label(tema::suave(format!(
+            "Área irrigada {:.0} m² ({:.0} % da lavoura)",
+            r.area_irrigada_m2,
+            100.0 * r.area_irrigada_m2 / total.max(1.0)
+        )));
+    }
+}
+
+fn gotejo(ui: &mut Ui, app: &mut App) {
+    tema::secao(ui, "Fita");
+    if let Some(e) = app.dados.cfg.catalogo_gotejo.first() {
+        ui.label(RichText::new(&e.nome).strong());
+        ui.label(tema::suave(format!(
+            "{:.0} L/h por metro a {:.0} mca · trabalha de {:.0} a {:.0} mca · dura {:.0} safra(s)",
+            e.vazao_l_h_m,
+            e.pressao_nominal_mca,
+            e.pressao_min_mca,
+            e.pressao_max_mca,
+            e.vida_safras
+        )));
+        ui.label(tema::suave(
+            "1 linha de fita a cada 1,6 m (2 fileiras de milho a 0,8 m).",
+        ));
+    }
+    ui.label(tema::suave(
+        "Arraste a BOMBA no mapa para mudar a captação; o traçado se refaz.",
+    ));
+    tema::secao(ui, "Setores · ordem da rega");
+    let Some(g) = app
+        .comparacao
+        .saida
+        .as_ref()
+        .and_then(|s| s.gotejo.as_ref())
+    else {
+        ui.label(tema::suave("Calculando…"));
+        return;
+    };
+    egui::Grid::new("lista_setores")
+        .striped(true)
+        .num_columns(4)
+        .spacing([10.0, 4.0])
+        .show(ui, |ui| {
+            for t in ["Setor", "Fita", "Linhas", "Horas/rega"] {
+                ui.label(tema::suave(t));
+            }
+            ui.end_row();
+            for (k, (s, h)) in g.setores.iter().zip(&g.hid).enumerate() {
+                let cor = crate::mapa::CORES_SETOR[k % crate::mapa::CORES_SETOR.len()];
+                ui.horizontal(|ui| {
+                    let (r, p) = ui.allocate_painter(egui::vec2(12.0, 12.0), Sense::hover());
+                    p.circle_filled(r.rect.center(), 5.5, cor);
+                    ui.label(RichText::new(format!("{}", k + 1)).strong());
+                });
+                ui.label(format!("{:.0} m", s.comprimento_m));
+                ui.label(format!("{}", s.linhas.len()));
+                // horas por rega = horas da safra / nº de regas do setor
+                let regas = (g.trocas_safra / g.setores.len().max(1) as f64).max(1.0);
+                ui.label(format!("{:.1} h", h.horas_safra / regas));
+                ui.end_row();
+            }
+        });
+    ui.label(tema::suave(format!(
+        "Cada setor é regado a cada ~3 dias; no pico são {:.1} viradas de registro por dia.",
+        g.trocas_dia_pico
+    )));
 }
 
 pub fn escolher_modelo(

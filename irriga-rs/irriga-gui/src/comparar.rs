@@ -28,6 +28,8 @@ pub struct Parametros {
     pub rotacao_lenta: f64,
     /// vida da fita (safras); None = a do catálogo
     pub vida_fita: f64,
+    /// procurar a melhor posição da bomba para o gotejo
+    pub otimizar_bomba: bool,
 }
 
 impl Parametros {
@@ -36,6 +38,7 @@ impl Parametros {
             premissas: d.cfg.custos.clone().unwrap_or_default(),
             rotacao_lenta: 0.7,
             vida_fita: d.cfg.catalogo_gotejo.first().map_or(2.0, |e| e.vida_safras),
+            otimizar_bomba: true,
         }
     }
 }
@@ -67,6 +70,7 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
         op.ciclo_dias = pr.ciclo_dias_silagem;
         op.fora.clone_from(&projeto.fora);
         op.azimute_graus = gotejo::azimute_do_plantio(d, projeto);
+        op.otimizar_bomba = par.otimizar_bomba;
         op.emissor.vida_safras = par.vida_fita;
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             gotejo::projetar(d, projeto.bomba, &op)
@@ -224,9 +228,13 @@ pub fn tracado(g: &ResultadoGotejo) -> String {
     let linhas = format!("linhas a {:.0}°", g.azimute_graus);
     match &g.cabeceira {
         Some(_) => format!(
-            "{linhas}, cabeceira a {:.0} % de cada linha (fita para os dois lados), {:.0} m de cano 50 mm",
+            "{linhas}, cabeceira {} a {:.0} % {} (fita para os dois lados), {:.0} m de cano 50 mm, {} tês e {} dobras",
+            if g.cabeceira_reta { "reta" } else { "acompanhando a lavoura" },
             100.0 * g.cabeceira_frac,
-            g.materiais.cano_50_m
+            if g.cabeceira_reta { "do comprimento" } else { "de cada linha" },
+            g.materiais.cano_50_m,
+            g.tes,
+            g.dobras
         ),
         None => format!("{linhas}, cada linha alimentada pela ponta, {:.0} m de cano 50 mm", g.materiais.cano_50_m),
     }
