@@ -1,0 +1,1034 @@
+{
+  "format": "opencadirrigation-catalog",
+  "version": 1,
+  "id": "netafim",
+  "brand": "Netafim",
+  "name": "Netafim",
+  "description": "UniRam AS / DripNet PC / Streamline X driplines (K, x and Kd from the product sheets), PCJ drippers, SuperNet LR, GyroNet LR micro-sprinklers, MegaNet 15D sprinklers",
+  "source": "https://www.netafim.com/en/products-and-solutions/product-offering/",
+  "license": "CC0-1.0",
+  "updated": "2026-09-21",
+  "author": "OpenCADIrrigation",
+  "sources": [
+    "https://www.netafim.com/globalassets/products/drippers-and-dripperlines/uniram/new-product-sheets/uniram-as-technical-product-sheet.pdf",
+    "https://www.netafim.com/contentassets/07b443c12aba47db9208592cb7bf9651/015-dripnet-pc-as-twd--mwd-technical-ps-240723.pdf",
+    "https://www.netafim.com/contentassets/6ff7b6c2cc8e41e88f193ec6da46dd35/024-streamline-x-technical-ps-240723.pdf",
+    "https://www.netafim.com/contentassets/108c266403a547e0a5b2fa537526cd25/028-pc-on-line-dripper-technical-ps-240723.pdf",
+    "https://www.netafim.com.mx/globalassets/products/sprinklers/sprinklers-catalog_2018.pdf"
+  ],
+  "items": 21,
+  "catalog": {
+    "pipes": [],
+    "outlets": [
+      {
+        "id": "ntf_pcj",
+        "name": "Netafim PCJ on-line dripper (PC)",
+        "kind": "dripper",
+        "nozzles": [
+          {
+            "id": "pcj2",
+            "name": "2.0 L/h PC (0.5-4.0 bar)",
+            "curve": {
+              "k": 5.26061e-7,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 5.1,
+            "maxH": 40.8,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "pcj4",
+            "name": "4.0 L/h PC (0.5-4.0 bar)",
+            "curve": {
+              "k": 0.00000105212,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 5.1,
+            "maxH": 40.8,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "pcj8",
+            "name": "8.5 L/h PC (0.5-4.0 bar)",
+            "curve": {
+              "k": 0.00000223576,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 5.1,
+            "maxH": 40.8,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "PCJ"
+      },
+      {
+        "id": "ntf_supernet",
+        "name": "Netafim SuperNet LR micro-sprinkler (regulated)",
+        "kind": "microSprinkler",
+        "nozzles": [
+          {
+            "id": "sn20",
+            "name": "20 L/h PC (Ø 4.5 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.00000520714,
+              "x": 0.02,
+              "ra": 2.25,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn30",
+            "name": "30 L/h PC (Ø 6.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.00000781071,
+              "x": 0.02,
+              "ra": 3.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn35",
+            "name": "35 L/h PC (Ø 6.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.00000911249,
+              "x": 0.02,
+              "ra": 3.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn40",
+            "name": "40 L/h PC (Ø 6.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.0000104143,
+              "x": 0.02,
+              "ra": 3.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn50",
+            "name": "50 L/h PC (Ø 7.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.0000130178,
+              "x": 0.02,
+              "ra": 3.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn58",
+            "name": "58 L/h PC (Ø 7.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.0000151007,
+              "x": 0.02,
+              "ra": 3.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn70",
+            "name": "70 L/h PC (Ø 7.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.000018225,
+              "x": 0.02,
+              "ra": 3.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn90",
+            "name": "90 L/h PC (Ø 7.0 m, 1.5-4.0 bar)",
+            "curve": {
+              "k": 0.0000234321,
+              "x": 0.02,
+              "ra": 3.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "sn110",
+            "name": "110 L/h PC (Ø 8.0 m, 2.0-4.0 bar)",
+            "curve": {
+              "k": 0.0000286393,
+              "x": 0.02,
+              "ra": 4.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 40.8,
+            "defH": 25.5,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.3,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "SPN LR"
+      },
+      {
+        "id": "ntf_gyronet",
+        "name": "Netafim GyroNet LR micro-sprinkler",
+        "kind": "microSprinkler",
+        "nozzles": [
+          {
+            "id": "gn27",
+            "name": "27 L/h @ 1.7 bar (Ø 4.0 m)",
+            "curve": {
+              "k": 0.00000186111,
+              "x": 0.5,
+              "ra": 0.980166,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn40",
+            "name": "40 L/h @ 1.7 bar (Ø 5.5 m)",
+            "curve": {
+              "k": 0.00000261111,
+              "x": 0.5,
+              "ra": 1.34773,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn58",
+            "name": "58 L/h @ 1.7 bar (Ø 7.0 m)",
+            "curve": {
+              "k": 0.00000375,
+              "x": 0.5,
+              "ra": 1.71529,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn70",
+            "name": "70 L/h @ 1.7 bar (Ø 7.0 m)",
+            "curve": {
+              "k": 0.00000483333,
+              "x": 0.5,
+              "ra": 1.71529,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn90",
+            "name": "90 L/h @ 1.7 bar (Ø 7.0 m)",
+            "curve": {
+              "k": 0.00000622222,
+              "x": 0.5,
+              "ra": 1.71529,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn120",
+            "name": "120 L/h @ 1.7 bar (Ø 8.0 m)",
+            "curve": {
+              "k": 0.000008,
+              "x": 0.5,
+              "ra": 1.96033,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn150",
+            "name": "150 L/h @ 1.7 bar (Ø 8.5 m)",
+            "curve": {
+              "k": 0.0000104167,
+              "x": 0.5,
+              "ra": 2.08285,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn200",
+            "name": "200 L/h @ 1.7 bar (Ø 9.5 m)",
+            "curve": {
+              "k": 0.0000136389,
+              "x": 0.5,
+              "ra": 2.32789,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn250",
+            "name": "250 L/h @ 1.7 bar (Ø 10.0 m)",
+            "curve": {
+              "k": 0.0000171944,
+              "x": 0.5,
+              "ra": 2.45042,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "gn300",
+            "name": "300 L/h @ 1.7 bar (Ø 11.0 m)",
+            "curve": {
+              "k": 0.0000203333,
+              "x": 0.5,
+              "ra": 2.69546,
+              "rb": 0.25
+            },
+            "arc": 360.0,
+            "minH": 10.2,
+            "maxH": 25.5,
+            "defH": 17.3,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.3,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "GYR LR"
+      },
+      {
+        "id": "ntf_megan",
+        "name": "Netafim MegaNet 15D sprinkler",
+        "kind": "sprinkler",
+        "nozzles": [
+          {
+            "id": "mg200",
+            "name": "200 Yellow 1.85 mm (0.21 m³/h, R 7.0 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.0000115923,
+              "x": 0.499,
+              "ra": 3.66282,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "mg250",
+            "name": "250 Purple 2.06 mm (0.26 m³/h, R 7.0 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.0000138637,
+              "x": 0.507,
+              "ra": 3.66282,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "mg350",
+            "name": "350 Green 2.44 mm (0.36 m³/h, R 7.0 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.000020414,
+              "x": 0.492,
+              "ra": 3.66282,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "mg450",
+            "name": "450 Blue 2.79 mm (0.46 m³/h, R 8.0 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.0000253627,
+              "x": 0.5,
+              "ra": 4.18608,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "mg550",
+            "name": "550 Brown 3.08 mm (0.55 m³/h, R 8.0 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.0000311293,
+              "x": 0.493,
+              "ra": 4.18608,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "mg650",
+            "name": "650 Orange 3.37 mm (0.68 m³/h, R 8.0 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.0000370449,
+              "x": 0.502,
+              "ra": 4.18608,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "mg750",
+            "name": "750 Red 3.68 mm (0.79 m³/h, R 8.5 m @ 2.5 bar)",
+            "curve": {
+              "k": 0.0000431204,
+              "x": 0.5,
+              "ra": 4.44771,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 20.4,
+            "maxH": 35.7,
+            "defH": 25.5,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 15.0,
+        "riser": 0.5,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "MegaNet 15D"
+      }
+    ],
+    "tapes": [
+      {
+        "id": "ntf_uniram_16_10_40",
+        "name": "Netafim UniRam AS 16010 1.0 L/h @ 0.40 m (PC, AS)",
+        "nominalMm": 16.0,
+        "idMm": 14.2,
+        "spacing": 0.4,
+        "emitter": {
+          "k": 2.61522e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 1.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 35.7,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16010"
+      },
+      {
+        "id": "ntf_uniram_16_16_50",
+        "name": "Netafim UniRam AS 16010 1.6 L/h @ 0.50 m (PC, AS)",
+        "nominalMm": 16.0,
+        "idMm": 14.2,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 4.18434e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 1.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 35.7,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16010"
+      },
+      {
+        "id": "ntf_uniram_16_23_75",
+        "name": "Netafim UniRam AS 16012 2.3 L/h @ 0.75 m (PC, AS)",
+        "nominalMm": 16.0,
+        "idMm": 14.2,
+        "spacing": 0.75,
+        "emitter": {
+          "k": 6.015e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 1.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 40.8,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 40.8,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16012"
+      },
+      {
+        "id": "ntf_uniram_16_35_100",
+        "name": "Netafim UniRam AS 16012 3.5 L/h @ 1.00 m (PC, AS)",
+        "nominalMm": 16.0,
+        "idMm": 14.2,
+        "spacing": 1.0,
+        "emitter": {
+          "k": 9.15325e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 1.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 40.8,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 40.8,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16012"
+      },
+      {
+        "id": "ntf_uniram_20_16_50",
+        "name": "Netafim UniRam AS 20010 1.6 L/h @ 0.50 m (PC, AS)",
+        "nominalMm": 20.0,
+        "idMm": 17.5,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 4.18434e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 35.7,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "20010"
+      },
+      {
+        "id": "ntf_uniram_20_23_75",
+        "name": "Netafim UniRam AS 20012 2.3 L/h @ 0.75 m (PC, AS)",
+        "nominalMm": 20.0,
+        "idMm": 17.5,
+        "spacing": 0.75,
+        "emitter": {
+          "k": 6.015e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 40.8,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 40.8,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "20012"
+      },
+      {
+        "id": "ntf_uniram_23_16_50",
+        "name": "Netafim UniRam AS 23010 1.6 L/h @ 0.50 m (PC, AS)",
+        "nominalMm": 23.0,
+        "idMm": 20.8,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 4.18434e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 30.6,
+        "inletH": 20.4,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 30.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "23010"
+      },
+      {
+        "id": "ntf_dripnet_16_10_40",
+        "name": "Netafim DripNet PC 16150 1.0 L/h @ 0.40 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 16.2,
+        "spacing": 0.4,
+        "emitter": {
+          "k": 2.63031e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 22.4,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 22.4,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16150"
+      },
+      {
+        "id": "ntf_dripnet_16_16_50",
+        "name": "Netafim DripNet PC 16150 1.6 L/h @ 0.50 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 16.2,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 4.20849e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 22.4,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 22.4,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16150"
+      },
+      {
+        "id": "ntf_dripnet_16_20_50",
+        "name": "Netafim DripNet PC 16250 2.0 L/h @ 0.50 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 15.5,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 5.26061e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.55,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 28.6,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 28.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16250"
+      },
+      {
+        "id": "ntf_dripnet_16_16_75",
+        "name": "Netafim DripNet PC 16008 1.6 L/h @ 0.75 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 14.2,
+        "spacing": 0.75,
+        "emitter": {
+          "k": 4.20849e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.72,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 30.6,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 30.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16008"
+      },
+      {
+        "id": "ntf_dripnet_22_16_50",
+        "name": "Netafim DripNet PC 22150 1.6 L/h @ 0.50 m (PC)",
+        "nominalMm": 22.0,
+        "idMm": 22.2,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 4.20849e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.18,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 18.4,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 18.4,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "22150"
+      },
+      {
+        "id": "ntf_streamline_16_075_20",
+        "name": "Netafim Streamline X 16060 0.75 L/h @ 0.20 m",
+        "nominalMm": 16.0,
+        "idMm": 16.2,
+        "spacing": 0.2,
+        "emitter": {
+          "k": 6.88889e-8,
+          "x": 0.48,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 10.2,
+        "inletH": 8.2,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 10.2,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16060"
+      },
+      {
+        "id": "ntf_streamline_16_11_30",
+        "name": "Netafim Streamline X 16060 1.10 L/h @ 0.30 m",
+        "nominalMm": 16.0,
+        "idMm": 16.2,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.08056e-7,
+          "x": 0.45,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 10.2,
+        "inletH": 8.2,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 10.2,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16060"
+      },
+      {
+        "id": "ntf_streamline_16_16_20",
+        "name": "Netafim Streamline X 16080 1.60 L/h @ 0.20 m",
+        "nominalMm": 16.0,
+        "idMm": 16.2,
+        "spacing": 0.2,
+        "emitter": {
+          "k": 1.57778e-7,
+          "x": 0.45,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 12.2,
+        "inletH": 8.2,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 12.2,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16080"
+      },
+      {
+        "id": "ntf_streamline_16_16_30",
+        "name": "Netafim Streamline X 16080 1.60 L/h @ 0.30 m",
+        "nominalMm": 16.0,
+        "idMm": 16.2,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.57778e-7,
+          "x": 0.45,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 12.2,
+        "inletH": 8.2,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 12.2,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "16080"
+      },
+      {
+        "id": "ntf_streamline_22_11_30",
+        "name": "Netafim Streamline X 22080 1.05 L/h @ 0.30 m",
+        "nominalMm": 22.0,
+        "idMm": 22.2,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.03611e-7,
+          "x": 0.45,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.01,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 10.2,
+        "inletH": 8.2,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 10.2,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Netafim",
+        "code": "22080"
+      }
+    ],
+    "valves": [],
+    "pumps": [],
+    "fittings": []
+  }
+}

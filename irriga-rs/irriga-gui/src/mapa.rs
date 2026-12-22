@@ -139,6 +139,10 @@ pub struct MapaUi {
     arraste: Option<Arraste>,
     /// zoom pedido pelos botões (+/−), aplicado no centro do mapa no próximo quadro
     zoom_pedido: f64,
+    /// vértice ativo do ímã, em coordenadas de tela
+    ima_vertice: Option<Pos2>,
+    inicio_arraste: bool,
+    fim_arraste: bool,
 }
 
 impl MapaUi {
@@ -157,7 +161,18 @@ impl MapaUi {
             triangulos_brejo: triangular(&dados.geo.brejo.0),
             arraste: None,
             zoom_pedido: 1.0,
+            ima_vertice: None,
+            inicio_arraste: false,
+            fim_arraste: false,
         }
+    }
+
+    pub fn consumir_inicio_arraste(&mut self) -> bool {
+        std::mem::take(&mut self.inicio_arraste)
+    }
+
+    pub fn consumir_fim_arraste(&mut self) -> bool {
+        std::mem::take(&mut self.fim_arraste)
     }
 
     /// Aproxima (fator > 1) ou afasta (fator < 1) em torno do centro do mapa.
@@ -168,6 +183,9 @@ impl MapaUi {
     pub fn reenquadrar(&mut self) {
         self.camera = None;
         self.arraste = None;
+        self.ima_vertice = None;
+        self.inicio_arraste = false;
+        self.fim_arraste = false;
     }
 
     pub fn atualizar_lamina(&mut self, ctx: &egui::Context, imagem: ColorImage) {
@@ -226,7 +244,7 @@ impl MapaUi {
             desenhar_textura(&painter, textura, self.extensao.tela(camera, rect));
         }
         self.desenhar_geo(&painter, camera, rect, vista.dados);
-        desenhar_fora(&painter, camera, rect, vista);
+        desenhar_fora(&painter, camera, rect, vista, self.ima_vertice);
         if let Some(g) = vista.gotejo {
             desenhar_gotejo(&painter, camera, rect, g);
         }
@@ -234,6 +252,10 @@ impl MapaUi {
             self.desenhar_rede(&painter, camera, rect, vista);
         }
         self.desenhar_objetos(&painter, camera, rect, vista);
+        if let Some(p) = self.ima_vertice {
+            painter.circle_filled(p, 2.5, tema::AMARELO);
+            painter.circle_stroke(p, 7.0, Stroke::new(1.8, tema::AMARELO));
+        }
         legenda(
             &painter,
             rect,
@@ -256,6 +278,7 @@ impl MapaUi {
 
         let rect = resposta.rect;
         let ctx = &resposta.ctx;
+        self.ima_vertice = None;
         if resposta.contains_pointer() && self.arraste.is_none() {
             let (pos, rolagem, zoom) = ctx.input(|i| {
                 (
@@ -306,6 +329,7 @@ impl MapaUi {
                         }
                         let inicial = coordenadas(vista.projeto, alvo);
                         let cursor = camera.utm(rect, origem);
+                        self.inicio_arraste = true;
                         self.arraste = Some(Arraste::Objeto {
                             alvo,
                             deslocamento: [inicial[0] - cursor[0], inicial[1] - cursor[1]],
@@ -329,9 +353,18 @@ impl MapaUi {
                         fantasma,
                     } => {
                         let p = camera.utm(rect, pos);
-                        *fantasma = [p[0] + deslocamento[0], p[1] + deslocamento[1]];
-                        if *alvo == Alvo::Bomba {
-                            *fantasma = vista.dados.geo.margem_mais_proxima(*fantasma);
+                        // a bomba fica sempre na margem do córrego: sem ímã nos vértices
+                        let alt = ctx.input(|i| i.modifiers.alt) || *alvo == Alvo::Bomba;
+                        let (destino, vertice) = ponto_ima(vista, *camera, rect, pos, alt);
+                        if let Some(vertice) = vertice {
+                            *fantasma = destino;
+                            self.ima_vertice = Some(vertice);
+                        } else {
+                            let mut ponto = [p[0] + deslocamento[0], p[1] + deslocamento[1]];
+                            if *alvo == Alvo::Bomba {
+                                ponto = vista.dados.geo.margem_mais_proxima(ponto);
+                            }
+                            *fantasma = ponto;
                         }
                     }
                 }
@@ -340,6 +373,9 @@ impl MapaUi {
                 ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
             } else {
                 let finalizado = self.arraste.take();
+                if matches!(finalizado, Some(Arraste::Objeto { .. })) {
+                    self.fim_arraste = true;
+                }
                 if resposta.drag_stopped_by(Primary) || resposta.drag_stopped_by(Middle) {
                     if let Some(Arraste::Objeto { alvo, fantasma, .. }) = finalizado {
                         return Some(AcaoMapa::Mover(alvo, fantasma));
@@ -363,10 +399,17 @@ impl MapaUi {
             }
             if resposta.contains_pointer() {
                 ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+                let alt = ctx.input(|i| i.modifiers.alt);
+                if let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) {
+                    let (_, vertice) = ponto_ima(vista, *camera, rect, pos, alt);
+                    self.ima_vertice = vertice;
+                }
             }
             if resposta.clicked_by(Primary) {
                 if let Some(pos) = resposta.interact_pointer_pos() {
-                    return Some(AcaoMapa::Vertice(camera.utm(rect, pos)));
+                    let alt = ctx.input(|i| i.modifiers.alt);
+                    let (ponto, _) = ponto_ima(vista, *camera, rect, pos, alt);
+                    return Some(AcaoMapa::Vertice(ponto));
                 }
             }
             if resposta.clicked_by(Secondary) {
@@ -588,6 +631,47 @@ fn alvo(camera: Camera, rect: Rect, projeto: &Projeto, pos: Pos2) -> Option<Alvo
         .filter(|(_, d)| *d <= 13.0_f32.powi(2))
         .min_by(|(_, a), (_, b)| a.total_cmp(b))
         .map(|(alvo, _)| alvo)
+}
+
+const RAIO_IMA: f32 = 10.0;
+
+fn ima(pos_tela: Pos2, vertices_tela: &[Pos2], raio: f32) -> Option<usize> {
+    if !raio.is_finite() || raio < 0.0 {
+        return None;
+    }
+    let limite = raio * raio;
+    vertices_tela
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| (i, v.distance_sq(pos_tela)))
+        .filter(|&(_, d)| d <= limite)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
+}
+
+fn vertices_ancora(vista: &Vista<'_>) -> Vec<Pt> {
+    let mut vertices = vista.dados.geo.lavoura.0.clone();
+    for area in &vista.projeto.fora {
+        vertices.extend_from_slice(&area.0);
+    }
+    vertices
+}
+
+fn ponto_ima(
+    vista: &Vista<'_>,
+    camera: Camera,
+    rect: Rect,
+    pos_tela: Pos2,
+    alt: bool,
+) -> (Pt, Option<Pos2>) {
+    if !alt {
+        let vertices = vertices_ancora(vista);
+        let tela: Vec<Pos2> = vertices.iter().map(|&p| camera.tela(rect, p)).collect();
+        if let Some(i) = ima(pos_tela, &tela, RAIO_IMA) {
+            return (vertices[i], Some(tela[i]));
+        }
+    }
+    (camera.utm(rect, pos_tela), None)
 }
 
 fn desenhar_textura(p: &Painter, textura: &TextureHandle, rect: Rect) {
@@ -929,7 +1013,13 @@ fn legenda(p: &Painter, rect: Rect, camera: Camera, lamina: f64, gotejo: bool) {
 
 // Recorta as orelhas do polígono simples para preencher também as partes côncavas.
 /// Áreas fora da irrigação (cinza hachurado, contorno tracejado) e a área em desenho.
-fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
+fn desenhar_fora(
+    p: &Painter,
+    camera: Camera,
+    rect: Rect,
+    vista: &Vista<'_>,
+    ima_vertice: Option<Pos2>,
+) {
     let cinza = Color32::from_rgb(200, 200, 205);
     for f in &vista.projeto.fora {
         let pts: Vec<Pos2> = f.0.iter().map(|&q| camera.tela(rect, q)).collect();
@@ -963,15 +1053,15 @@ fn desenhar_fora(p: &Painter, camera: Camera, rect: Rect, vista: &Vista<'_>) {
         if pts.len() > 1 {
             p.add(Shape::line(pts.clone(), Stroke::new(2.0, tema::AMARELO)));
         }
-        if let (Some(&ultimo), Some(cursor)) = (pts.last(), p.ctx().pointer_hover_pos()) {
-            if rect.contains(cursor) {
-                p.extend(Shape::dashed_line(
-                    &[ultimo, cursor],
-                    Stroke::new(1.2, tema::AMARELO),
-                    5.0,
-                    4.0,
-                ));
-            }
+        let cursor =
+            ima_vertice.or_else(|| p.ctx().pointer_hover_pos().filter(|c| rect.contains(*c)));
+        if let (Some(&ultimo), Some(cursor)) = (pts.last(), cursor) {
+            p.extend(Shape::dashed_line(
+                &[ultimo, cursor],
+                Stroke::new(1.2, tema::AMARELO),
+                5.0,
+                4.0,
+            ));
         }
         for q in pts {
             p.circle_filled(q, 3.5, tema::AMARELO);
@@ -1141,6 +1231,18 @@ mod testes {
         let esperado = camera.utm(area, soltar);
         assert!((pos[0] - esperado[0]).abs() < 0.001);
         assert!((pos[1] - esperado[1]).abs() < 0.001);
+    }
+
+    #[test]
+    fn ima_gruda_no_vertice_mais_proximo_dentro_do_raio() {
+        let vertices = [pos2(0.0, 0.0), pos2(10.0, 0.0), pos2(100.0, 100.0)];
+        assert_eq!(ima(pos2(3.0, 4.0), &vertices, 10.0), Some(0));
+        assert_eq!(ima(pos2(9.0, 0.0), &vertices, 10.0), Some(1));
+        assert_eq!(ima(pos2(0.0, 10.0), &vertices, 10.0), Some(0));
+        assert_eq!(ima(pos2(0.0, 10.1), &vertices, 10.0), None);
+        assert_eq!(ima(pos2(50.0, 50.0), &vertices, 10.0), None);
+        assert_eq!(ima(pos2(0.0, 0.0), &[], 10.0), None);
+        assert_eq!(ima(pos2(0.0, 0.0), &vertices, -1.0), None);
     }
 
     #[test]

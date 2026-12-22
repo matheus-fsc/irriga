@@ -5,7 +5,7 @@ mod sistemas;
 use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand};
-use irriga_core::{simular, Dados, Materiais, Projeto};
+use irriga_core::{catalogo_oci, simular, Dados, Materiais, Projeto};
 use serde::Serialize;
 use serde_json::json;
 
@@ -36,6 +36,11 @@ enum Comando {
     Comparar(Comparacao),
     /// Dimensiona o gotejo setorizado a partir da posição da bomba.
     Gotejo(Gotejo),
+    /// Lista aspersores e fitas de um catálogo .oci.cat (OpenCADIrrigation, CC0).
+    CatalogoOci {
+        #[arg(value_name = "ARQUIVO", help = "Caminho do arquivo .oci.cat")]
+        arquivo: PathBuf,
+    },
     /// Consulta e edita os modelos de canhão.
     Catalogo {
         #[command(subcommand)]
@@ -81,6 +86,7 @@ fn executar(cli: Cli) -> Result<(), String> {
         Comando::Compra(entrada) => relatorio_compra(entrada, cli.json),
         Comando::Comparar(opcoes) => sistemas::comparar(opcoes, cli.json),
         Comando::Gotejo(opcoes) => sistemas::gotejo(opcoes, cli.json),
+        Comando::CatalogoOci { arquivo } => relatorio_catalogo_oci(&arquivo, cli.json),
     }
 }
 
@@ -215,5 +221,68 @@ fn relatorio_compra(entrada: EntradaSimulacao, json: bool) -> Result<(), String>
             m.cano_50_m, m.cano_75_m
         );
         imprimir_itens(m);
+    })
+}
+
+fn relatorio_catalogo_oci(arquivo: &Path, json: bool) -> Result<(), String> {
+    let cat = catalogo_oci::ler(arquivo)?;
+    let aspersores = catalogo_oci::aspersores(&cat);
+    let fitas = catalogo_oci::fitas(&cat);
+    let resposta = json!({
+        "marca": cat.brand,
+        "fonte": cat.source,
+        "fontes": cat.sources,
+        "licenca": cat.license,
+        "atualizado": cat.updated,
+        "aspersores": aspersores.iter().map(|m| json!({
+            "nome": m.nome,
+            "pressao_nominal_mca": m.pressao_nominal_mca,
+            "vazao_m3h": m.vazao_m3h,
+            "raio_m": m.raio_m,
+            "setorial": m.angulo_min < 360.0,
+            "angulo_min": m.angulo_min,
+            "fonte": m.fonte,
+        })).collect::<Vec<_>>(),
+        "fitas": fitas.iter().map(|f| json!({
+            "nome": f.nome,
+            "pressao_nominal_mca": f.pressao_nominal_mca,
+            "vazao_l_h_m": f.vazao_l_h_m,
+            "d_int_mm": f.d_int_mm,
+            "espacamento_m": null, // spacing está no nome/catalogo original; emissor linear não guarda spacing separado
+            "fonte": f.fonte,
+        })).collect::<Vec<_>>(),
+    });
+    emitir(json, &resposta, || {
+        println!(
+            "{} ({}), licença {} — {} aspersores, {} fitas",
+            cat.brand,
+            cat.source,
+            cat.license,
+            aspersores.len(),
+            fitas.len()
+        );
+        if !aspersores.is_empty() {
+            println!("\nAspersores (por bocal):");
+            for m in &aspersores {
+                let tipo = if m.angulo_min < 360.0 {
+                    "setorial"
+                } else {
+                    "giro completo"
+                };
+                println!(
+                    "- {} | P {:.1} mca | Q {:.3} m³/h | R {:.1} m | {}",
+                    m.nome, m.pressao_nominal_mca, m.vazao_m3h, m.raio_m, tipo
+                );
+            }
+        }
+        if !fitas.is_empty() {
+            println!("\nFitas gotejadoras:");
+            for f in &fitas {
+                println!(
+                    "- {} | P {:.1} mca | {:.3} L/h/m | DI {:.1} mm",
+                    f.nome, f.pressao_nominal_mca, f.vazao_l_h_m, f.d_int_mm
+                );
+            }
+        }
     })
 }

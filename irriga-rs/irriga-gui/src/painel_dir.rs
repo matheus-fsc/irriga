@@ -48,21 +48,13 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
             });
 
             let antes = app.projeto.fixo_por_posicao;
-            ui.radio_value(
-                &mut app.projeto.fixo_por_posicao,
-                false,
-                "1 canhão móvel de cada modelo",
-            );
-            ui.radio_value(
-                &mut app.projeto.fixo_por_posicao,
-                true,
-                "1 canhão fixo por posição",
-            );
-            if antes != app.projeto.fixo_por_posicao {
-                app.alteracao(
-                    "modo_de_operacao",
-                    json!({"fixo_por_posicao": app.projeto.fixo_por_posicao}),
-                );
+            let mut fixo = antes;
+            ui.radio_value(&mut fixo, false, "1 canhão móvel de cada modelo");
+            ui.radio_value(&mut fixo, true, "1 canhão fixo por posição");
+            if antes != fixo {
+                app.antes_de_mudar();
+                app.projeto.fixo_por_posicao = fixo;
+                app.alteracao("modo_de_operacao", json!({"fixo_por_posicao": fixo}));
                 app.atualizar(false);
             }
 

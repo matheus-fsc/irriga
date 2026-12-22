@@ -1,0 +1,1003 @@
+{
+  "format": "opencadirrigation-catalog",
+  "version": 1,
+  "id": "rivulis",
+  "brand": "Rivulis",
+  "name": "Rivulis",
+  "description": "D5000 and Hydro PC driplines, T-Tape and Ro-Drip drip tapes (flow vs pressure tables), Supertif drippers, S2000 (standard and flow regulated) and Rondo micro-sprinklers",
+  "source": "https://www.rivulis.com",
+  "license": "CC0-1.0",
+  "updated": "2026-09-21",
+  "author": "OpenCADIrrigation",
+  "sources": [
+    "Rivulis Mini Product Guide (metric)"
+  ],
+  "items": 20,
+  "catalog": {
+    "pipes": [],
+    "outlets": [
+      {
+        "id": "riv_supertif",
+        "name": "Rivulis Supertif on-line dripper (PC)",
+        "kind": "dripper",
+        "nozzles": [
+          {
+            "id": "st22",
+            "name": "2.2 L/h PC (0.6-3.5 bar)",
+            "curve": {
+              "k": 5.78667e-7,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 6.1,
+            "maxH": 35.7,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "st385",
+            "name": "3.85 L/h PC (0.6-3.5 bar)",
+            "curve": {
+              "k": 0.00000101267,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 6.1,
+            "maxH": 35.7,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "st78",
+            "name": "7.8 L/h PC (0.6-3.5 bar)",
+            "curve": {
+              "k": 0.00000205164,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 6.1,
+            "maxH": 35.7,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "st120",
+            "name": "12.0 L/h PC (0.6-3.5 bar)",
+            "curve": {
+              "k": 0.00000315637,
+              "x": 0.02,
+              "ra": 0.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 6.1,
+            "maxH": 35.7,
+            "defH": 15.3,
+            "cv": 0.03,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Supertif"
+      },
+      {
+        "id": "riv_s2000",
+        "name": "Rivulis S2000 micro-sprinkler",
+        "kind": "microSprinkler",
+        "nozzles": [
+          {
+            "id": "s2_29",
+            "name": "29 L/h Light Blue @ 2.0 bar (Ø 6.5 m)",
+            "curve": {
+              "k": 0.00000178379,
+              "x": 0.5,
+              "ra": 1.77821,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_37",
+            "name": "37 L/h Black @ 2.0 bar (Ø 6.0 m)",
+            "curve": {
+              "k": 0.00000227587,
+              "x": 0.5,
+              "ra": 1.64142,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_51",
+            "name": "51 L/h Blue @ 2.0 bar (Ø 6.5 m)",
+            "curve": {
+              "k": 0.00000313701,
+              "x": 0.5,
+              "ra": 1.77821,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_61",
+            "name": "61 L/h Dark Blue @ 2.0 bar (Ø 7.0 m)",
+            "curve": {
+              "k": 0.00000375211,
+              "x": 0.5,
+              "ra": 1.91499,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_75",
+            "name": "75 L/h Green @ 2.0 bar (Ø 8.0 m)",
+            "curve": {
+              "k": 0.00000461326,
+              "x": 0.5,
+              "ra": 2.18857,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_97",
+            "name": "97 L/h Red @ 2.0 bar (Ø 9.0 m)",
+            "curve": {
+              "k": 0.00000596648,
+              "x": 0.5,
+              "ra": 2.46214,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_125",
+            "name": "125 L/h White @ 2.0 bar (Ø 10.0 m)",
+            "curve": {
+              "k": 0.00000768876,
+              "x": 0.5,
+              "ra": 2.73571,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_170",
+            "name": "170 L/h Violet @ 2.0 bar (Ø 9.5 m)",
+            "curve": {
+              "k": 0.0000104567,
+              "x": 0.5,
+              "ra": 2.59892,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_205",
+            "name": "205 L/h Yellow @ 2.0 bar (Ø 10.0 m)",
+            "curve": {
+              "k": 0.0000126096,
+              "x": 0.5,
+              "ra": 2.73571,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_260",
+            "name": "260 L/h Brown @ 2.0 bar (Ø 10.0 m)",
+            "curve": {
+              "k": 0.0000159926,
+              "x": 0.5,
+              "ra": 2.73571,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2_300",
+            "name": "300 L/h Orange @ 2.0 bar (Ø 10.5 m)",
+            "curve": {
+              "k": 0.000018453,
+              "x": 0.5,
+              "ra": 2.87249,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.3,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "S2000"
+      },
+      {
+        "id": "riv_s2000fr",
+        "name": "Rivulis S2000 flow-regulated micro-sprinkler (PC)",
+        "kind": "microSprinkler",
+        "nozzles": [
+          {
+            "id": "s2fr_24",
+            "name": "24 L/h PC Black (Ø 5.0 m)",
+            "curve": {
+              "k": 0.00000627652,
+              "x": 0.02,
+              "ra": 2.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 35.7,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2fr_31",
+            "name": "31 L/h PC Blue (Ø 5.0 m)",
+            "curve": {
+              "k": 0.00000810717,
+              "x": 0.02,
+              "ra": 2.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 35.7,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2fr_41",
+            "name": "41 L/h PC Dark Blue (Ø 5.5 m)",
+            "curve": {
+              "k": 0.0000107224,
+              "x": 0.02,
+              "ra": 2.75,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 35.7,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2fr_53",
+            "name": "53 L/h PC Green (Ø 6.0 m)",
+            "curve": {
+              "k": 0.0000138606,
+              "x": 0.02,
+              "ra": 3.0,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 35.7,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2fr_70",
+            "name": "70 L/h PC Red (Ø 7.0 m)",
+            "curve": {
+              "k": 0.0000183065,
+              "x": 0.02,
+              "ra": 3.5,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 35.7,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "s2fr_95",
+            "name": "95 L/h PC White (Ø 7.5 m)",
+            "curve": {
+              "k": 0.0000248445,
+              "x": 0.02,
+              "ra": 3.75,
+              "rb": 0.0
+            },
+            "arc": 360.0,
+            "minH": 17.8,
+            "maxH": 35.7,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.3,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "S2000 FR"
+      },
+      {
+        "id": "riv_rondo",
+        "name": "Rivulis Rondo micro-sprinkler (upright, black spinner)",
+        "kind": "microSprinkler",
+        "nozzles": [
+          {
+            "id": "rd39",
+            "name": "39 L/h Black 0.85 mm @ 2.0 bar (Ø 5.8 m)",
+            "curve": {
+              "k": 0.00000239889,
+              "x": 0.5,
+              "ra": 1.58671,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd51",
+            "name": "51 L/h Blue 1.0 mm @ 2.0 bar (Ø 6.6 m)",
+            "curve": {
+              "k": 0.00000313701,
+              "x": 0.5,
+              "ra": 1.80557,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd64",
+            "name": "64 L/h Dark Blue 1.1 mm @ 2.0 bar (Ø 7.6 m)",
+            "curve": {
+              "k": 0.00000393665,
+              "x": 0.5,
+              "ra": 2.07914,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd75",
+            "name": "75 L/h Green 1.2 mm @ 2.0 bar (Ø 8.8 m)",
+            "curve": {
+              "k": 0.00000461326,
+              "x": 0.5,
+              "ra": 2.40742,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd102",
+            "name": "102 L/h Red 1.4 mm @ 2.0 bar (Ø 9.4 m)",
+            "curve": {
+              "k": 0.00000627403,
+              "x": 0.5,
+              "ra": 2.57156,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd132",
+            "name": "132 L/h White 1.6 mm @ 2.0 bar (Ø 10.0 m)",
+            "curve": {
+              "k": 0.00000811933,
+              "x": 0.5,
+              "ra": 2.73571,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd174",
+            "name": "174 L/h Violet 1.8 mm @ 2.0 bar (Ø 10.5 m)",
+            "curve": {
+              "k": 0.0000107028,
+              "x": 0.5,
+              "ra": 2.87249,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          },
+          {
+            "id": "rd205",
+            "name": "205 L/h Yellow 2.0 mm @ 2.0 bar (Ø 11.0 m)",
+            "curve": {
+              "k": 0.0000126096,
+              "x": 0.5,
+              "ra": 3.00928,
+              "rb": 0.2
+            },
+            "arc": 360.0,
+            "minH": 15.3,
+            "maxH": 25.5,
+            "defH": 20.4,
+            "cv": 0.05,
+            "tolB": 0.05,
+            "tolA": 0.05
+          }
+        ],
+        "cost": 0.0,
+        "inletMm": 0.0,
+        "riser": 0.25,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Rondo"
+      }
+    ],
+    "tapes": [
+      {
+        "id": "riv_d5000_16_10_40",
+        "name": "Rivulis D5000 16 mm 35 mil 1.0 L/h @ 0.40 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 13.8,
+        "spacing": 0.4,
+        "emitter": {
+          "k": 2.63031e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 30.6,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 30.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "D5000"
+      },
+      {
+        "id": "riv_d5000_16_15_50",
+        "name": "Rivulis D5000 16 mm 35 mil 1.5 L/h @ 0.50 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 13.8,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 3.94546e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 30.6,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 30.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "D5000"
+      },
+      {
+        "id": "riv_d5000_16_20_75",
+        "name": "Rivulis D5000 16 mm 35 mil 2.0 L/h @ 0.75 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 13.8,
+        "spacing": 0.75,
+        "emitter": {
+          "k": 5.26061e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 30.6,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 30.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "D5000"
+      },
+      {
+        "id": "riv_d5000_16t_10_30",
+        "name": "Rivulis D5000 16 mm 15 mil 1.0 L/h @ 0.30 m (thin wall) (PC)",
+        "nominalMm": 16.0,
+        "idMm": 16.4,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 2.63031e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 22.4,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 22.4,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "D5000"
+      },
+      {
+        "id": "riv_d5000_17_16_50",
+        "name": "Rivulis D5000 17 mm 25 mil 1.5 L/h @ 0.50 m (PC)",
+        "nominalMm": 17.0,
+        "idMm": 15.3,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 3.94546e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 25.5,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 25.5,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "D5000"
+      },
+      {
+        "id": "riv_d5000_20_20_75",
+        "name": "Rivulis D5000 20 mm 40 mil 2.0 L/h @ 0.75 m (PC)",
+        "nominalMm": 20.0,
+        "idMm": 17.6,
+        "spacing": 0.75,
+        "emitter": {
+          "k": 5.26061e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.3,
+        "cv": 0.03,
+        "minH": 5.1,
+        "maxH": 35.7,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "D5000"
+      },
+      {
+        "id": "riv_hydropc_16_16_50",
+        "name": "Rivulis Hydro PC 16 mm 40 mil 1.6 L/h @ 0.50 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 13.8,
+        "spacing": 0.5,
+        "emitter": {
+          "k": 4.20849e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 8.2,
+        "maxH": 35.7,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Hydro PC"
+      },
+      {
+        "id": "riv_hydropc_16_22_75",
+        "name": "Rivulis Hydro PC 16 mm 40 mil 2.2 L/h @ 0.75 m (PC)",
+        "nominalMm": 16.0,
+        "idMm": 13.8,
+        "spacing": 0.75,
+        "emitter": {
+          "k": 5.78667e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.4,
+        "cv": 0.03,
+        "minH": 8.2,
+        "maxH": 35.7,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Hydro PC"
+      },
+      {
+        "id": "riv_hydropc_20_36_100",
+        "name": "Rivulis Hydro PC 20 mm 40 mil 3.6 L/h @ 1.00 m (PC)",
+        "nominalMm": 20.0,
+        "idMm": 17.6,
+        "spacing": 1.0,
+        "emitter": {
+          "k": 9.4691e-7,
+          "x": 0.02,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.3,
+        "cv": 0.03,
+        "minH": 8.2,
+        "maxH": 35.7,
+        "inletH": 15.3,
+        "tolB": 50.0,
+        "tolA": 150.0,
+        "ratingM": 35.7,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Hydro PC"
+      },
+      {
+        "id": "riv_ttape_508_20_500",
+        "name": "Rivulis T-Tape 508-20-500 (16 mm 8 mil, 1.0 L/h @ 0.20 m)",
+        "nominalMm": 16.0,
+        "idMm": 15.9,
+        "spacing": 0.2,
+        "emitter": {
+          "k": 1.143e-7,
+          "x": 0.515,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 8.5,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 8.5,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "508-20-500"
+      },
+      {
+        "id": "riv_ttape_508_30_340",
+        "name": "Rivulis T-Tape 508-30-340 (16 mm 8 mil, 1.0 L/h @ 0.30 m)",
+        "nominalMm": 16.0,
+        "idMm": 15.9,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.16989e-7,
+          "x": 0.513,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 8.5,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 8.5,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "508-30-340"
+      },
+      {
+        "id": "riv_ttape_508_30_250",
+        "name": "Rivulis T-Tape 508-30-250 (16 mm 8 mil, 0.75 L/h @ 0.30 m)",
+        "nominalMm": 16.0,
+        "idMm": 15.9,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 7.46796e-8,
+          "x": 0.595,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 8.5,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 8.5,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "508-30-250"
+      },
+      {
+        "id": "riv_ttape_508_20_250",
+        "name": "Rivulis T-Tape 508-20-250 (16 mm 8 mil, 0.5 L/h @ 0.20 m)",
+        "nominalMm": 16.0,
+        "idMm": 15.9,
+        "spacing": 0.2,
+        "emitter": {
+          "k": 4.97864e-8,
+          "x": 0.595,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 8.5,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 8.5,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "508-20-250"
+      },
+      {
+        "id": "riv_ttape_710_30_340",
+        "name": "Rivulis T-Tape 710-30-340 (22 mm 10 mil, 1.0 L/h @ 0.30 m)",
+        "nominalMm": 22.0,
+        "idMm": 22.2,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.16989e-7,
+          "x": 0.513,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.05,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 9.9,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 9.9,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "710-30-340"
+      },
+      {
+        "id": "riv_rodrip_16_15_30",
+        "name": "Rivulis Ro-Drip 16 mm 8 mil 1.5 L/h @ 0.30 m",
+        "nominalMm": 16.0,
+        "idMm": 15.9,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.51957e-7,
+          "x": 0.585,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 10.6,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 10.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Ro-Drip"
+      },
+      {
+        "id": "riv_rodrip_16_10_30",
+        "name": "Rivulis Ro-Drip 16 mm 8 mil 1.0 L/h @ 0.30 m",
+        "nominalMm": 16.0,
+        "idMm": 15.9,
+        "spacing": 0.3,
+        "emitter": {
+          "k": 1.03331e-7,
+          "x": 0.585,
+          "ra": 0.0,
+          "rb": 0.0
+        },
+        "barbK": 0.1,
+        "cv": 0.03,
+        "minH": 4.1,
+        "maxH": 10.6,
+        "inletH": 5.6,
+        "tolB": 20.0,
+        "tolA": 20.0,
+        "ratingM": 10.6,
+        "roughMm": 0.002,
+        "c": 140.0,
+        "cost": 0.0,
+        "enabled": true,
+        "sup": "Rivulis",
+        "code": "Ro-Drip"
+      }
+    ],
+    "valves": [],
+    "pumps": [],
+    "fittings": []
+  }
+}

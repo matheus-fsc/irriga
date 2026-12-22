@@ -14,6 +14,15 @@ use crate::{
     projeto, tema, Opcoes,
 };
 
+const MAX_PASSOS: usize = 100;
+
+fn empilhar_estado(pilha: &mut Vec<Projeto>, estado: Projeto) {
+    if pilha.len() == MAX_PASSOS {
+        pilha.remove(0);
+    }
+    pilha.push(estado);
+}
+
 enum Dialogo {
     Novo(String),
     Abrir(PathBuf),
@@ -50,6 +59,10 @@ pub struct App {
     pub desenhando_fora: Option<Vec<Pt>>,
     pub aba: Aba,
     pub letra: f32,
+    desfazer: Vec<Projeto>,
+    refazer: Vec<Projeto>,
+    agrupando: bool,
+    grupo_usado: bool,
 }
 
 impl App {
@@ -95,6 +108,10 @@ impl App {
             desenhando_fora: None,
             aba: Aba::Canhao,
             letra: 1.1,
+            desfazer: Vec::new(),
+            refazer: Vec::new(),
+            agrupando: false,
+            grupo_usado: false,
             dados,
         };
         ctx.set_zoom_factor(app.letra);
@@ -133,6 +150,100 @@ impl App {
     pub fn alteracao(&mut self, acao: &str, detalhes: Value) {
         self.historico.registrar(acao, detalhes);
         self.status = None;
+    }
+
+    /// Guarda o estado do projeto antes de uma alteração (um passo de desfazer).
+    pub fn antes_de_mudar(&mut self) {
+        if self.agrupando {
+            self.grupo_usado = true;
+            self.refazer.clear();
+            return;
+        }
+        empilhar_estado(&mut self.desfazer, self.projeto.clone());
+        self.refazer.clear();
+    }
+
+    /// Agrupa várias alterações (arraste, edição em lote) num único passo.
+    pub fn iniciar_grupo(&mut self) {
+        if self.agrupando {
+            return;
+        }
+        empilhar_estado(&mut self.desfazer, self.projeto.clone());
+        self.agrupando = true;
+        self.grupo_usado = false;
+    }
+
+    pub fn terminar_grupo(&mut self) {
+        if !self.agrupando {
+            return;
+        }
+        if !self.grupo_usado {
+            self.desfazer.pop();
+        }
+        self.agrupando = false;
+        self.grupo_usado = false;
+    }
+
+    fn ajustar_apos_historico(&mut self) {
+        if let Some(i) = self.selecionado {
+            if i >= self.projeto.canhoes.len() {
+                self.selecionado = None;
+            }
+        }
+        if self.projeto.modelo(&self.modelo_novo).is_none() {
+            if let Some(modelo) = self.projeto.catalogo.first() {
+                self.modelo_novo = modelo.nome.clone();
+            }
+        }
+        self.editando_pressao = None;
+    }
+
+    pub fn desfazer(&mut self) {
+        let Some(anterior) = self.desfazer.pop() else {
+            return;
+        };
+        let atual = std::mem::replace(&mut self.projeto, anterior);
+        empilhar_estado(&mut self.refazer, atual);
+        self.ajustar_apos_historico();
+        self.alteracao("desfazer", json!({}));
+        self.atualizar(true);
+    }
+
+    pub fn refazer(&mut self) {
+        let Some(proximo) = self.refazer.pop() else {
+            return;
+        };
+        let atual = std::mem::replace(&mut self.projeto, proximo);
+        empilhar_estado(&mut self.desfazer, atual);
+        self.ajustar_apos_historico();
+        self.alteracao("refazer", json!({}));
+        self.atualizar(true);
+    }
+
+    pub fn pode_desfazer(&self) -> bool {
+        !self.desfazer.is_empty()
+    }
+
+    pub fn pode_refazer(&self) -> bool {
+        !self.refazer.is_empty()
+    }
+
+    fn processar_atalhos(&mut self, ctx: &Context) {
+        if self.agrupando || self.dialogo.is_some() || ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        let (desfazer, refazer) = ctx.input(|i| {
+            let ctrl = i.modifiers.command;
+            let shift = i.modifiers.shift;
+            let z = i.key_pressed(egui::Key::Z);
+            let y = i.key_pressed(egui::Key::Y);
+            (ctrl && !shift && z, ctrl && ((shift && z) || y))
+        });
+        if refazer {
+            self.refazer();
+        } else if desfazer {
+            self.desfazer();
+        }
     }
 
     pub fn finalizar_motivo(&mut self) {
@@ -175,21 +286,23 @@ impl App {
     }
 
     pub fn mudar_modelo(&mut self, i: usize, modelo: String) {
-        let c = &mut self.projeto.canhoes[i];
-        if c.modelo != modelo {
-            let anterior = std::mem::replace(&mut c.modelo, modelo);
-            self.alteracao(
-                "trocar_modelo",
-                json!({
-                    "canhao": i + 1, "antes": anterior, "depois": self.projeto.canhoes[i].modelo
-                }),
-            );
-            self.atualizar(false);
+        if self.projeto.canhoes[i].modelo == modelo {
+            return;
         }
+        self.antes_de_mudar();
+        let anterior = std::mem::replace(&mut self.projeto.canhoes[i].modelo, modelo);
+        self.alteracao(
+            "trocar_modelo",
+            json!({
+                "canhao": i + 1, "antes": anterior, "depois": self.projeto.canhoes[i].modelo
+            }),
+        );
+        self.atualizar(false);
     }
 
     fn adicionar(&mut self, pos: Pt) {
         let modelo = self.modelo_novo.clone();
+        self.antes_de_mudar();
         self.projeto.canhoes.push(Canhao {
             x: pos[0],
             y: pos[1],
@@ -219,6 +332,7 @@ impl App {
     }
 
     fn remover(&mut self, i: usize) {
+        self.antes_de_mudar();
         let removido = self.projeto.canhoes.remove(i);
         self.selecionado = self.selecionado.and_then(|s| match s.cmp(&i) {
             std::cmp::Ordering::Less => Some(s),
@@ -234,6 +348,7 @@ impl App {
     }
 
     pub fn reordenar(&mut self, i: usize, j: usize) {
+        self.antes_de_mudar();
         self.projeto.canhoes.swap(i, j);
         self.selecionado = Some(j);
         self.alteracao("reordenar_canhao", json!({"antes": i + 1, "depois": j + 1}));
@@ -247,15 +362,17 @@ impl App {
                 if antes == pos {
                     return;
                 }
+                self.antes_de_mudar();
                 self.projeto.bomba = pos;
                 ("mover_bomba", json!({"antes": antes, "depois": pos}))
             }
             Alvo::Canhao(i) => {
-                let c = &mut self.projeto.canhoes[i];
-                let antes = [c.x, c.y];
-                if c.travado || antes == pos {
+                let antes = [self.projeto.canhoes[i].x, self.projeto.canhoes[i].y];
+                if self.projeto.canhoes[i].travado || antes == pos {
                     return;
                 }
+                self.antes_de_mudar();
+                let c = &mut self.projeto.canhoes[i];
                 [c.x, c.y] = pos;
                 (
                     "mover_canhao",
@@ -270,6 +387,7 @@ impl App {
     pub fn mudar_rotacao(&mut self, depois: f64) {
         let antes = self.projeto.rotacao;
         if antes != depois {
+            self.antes_de_mudar();
             self.projeto.rotacao = depois;
             self.alteracao("rotacao_motor", json!({"antes": antes, "depois": depois}));
             self.atualizar(false);
@@ -284,6 +402,7 @@ impl App {
             }
             v.push(v[0]);
             let area = irriga_core::geo::Poligono(v);
+            self.antes_de_mudar();
             self.alteracao(
                 "area_fora",
                 json!({"vertices": area.0.len() - 1, "area_m2": area.area()}),
@@ -295,6 +414,7 @@ impl App {
     }
 
     fn remover_fora(&mut self, k: usize) {
+        self.antes_de_mudar();
         let f = self.projeto.fora.remove(k);
         self.alteracao("remover_area_fora", json!({"area_m2": f.area()}));
         self.mensagem("Área fora removida · volta a ser irrigada.");
@@ -304,6 +424,7 @@ impl App {
     pub fn mudar_direcao(&mut self, depois: f64) {
         let antes = self.projeto.direcao_plantio;
         if antes != Some(depois) {
+            self.antes_de_mudar();
             self.projeto.direcao_plantio = Some(depois);
             self.alteracao("direcao_plantio", json!({"antes": antes, "depois": depois}));
             self.atualizar(false);
@@ -330,6 +451,7 @@ impl App {
         if let Some(depois) = self.editando_pressao.take() {
             let antes = self.projeto.p_alvo;
             if antes != depois {
+                self.antes_de_mudar();
                 self.projeto.p_alvo = depois;
                 self.alteracao("pressao_alvo", json!({"antes": antes, "depois": depois}));
                 self.atualizar(false);
@@ -374,6 +496,10 @@ impl App {
         }
         self.caminho = caminho;
         self.historico = Historico::default();
+        self.desfazer.clear();
+        self.refazer.clear();
+        self.agrupando = false;
+        self.grupo_usado = false;
         self.selecionado = None;
         self.adicionar = novo;
         self.novo_sem_salvar = novo;
@@ -535,6 +661,7 @@ impl App {
 
     pub fn desenhar(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        self.processar_atalhos(&ctx);
         let topo = Frame::new()
             .fill(tema::FUNDO)
             .inner_margin(Margin::symmetric(16, 9));
@@ -594,6 +721,21 @@ impl App {
                             self.mudar_letra(&ctx, -0.1);
                         }
                         ui.label(tema::suave("Letra"));
+                        ui.separator();
+                        let refazer = ui
+                            .add_enabled(self.pode_refazer(), egui::Button::new("Refazer"))
+                            .on_hover_text("Refazer (Ctrl+Shift+Z)")
+                            .on_disabled_hover_text("Refazer (Ctrl+Shift+Z)");
+                        if refazer.clicked() {
+                            self.refazer();
+                        }
+                        let desfazer = ui
+                            .add_enabled(self.pode_desfazer(), egui::Button::new("Desfazer"))
+                            .on_hover_text("Desfazer (Ctrl+Z)")
+                            .on_disabled_hover_text("Desfazer (Ctrl+Z)");
+                        if desfazer.clicked() {
+                            self.desfazer();
+                        }
                     });
                 });
             });
@@ -664,7 +806,11 @@ impl App {
                         None
                     },
                 };
-                if let Some(acao) = self.mapa.mostrar(ui, &vista) {
+                let acao = self.mapa.mostrar(ui, &vista);
+                if self.mapa.consumir_inicio_arraste() {
+                    self.iniciar_grupo();
+                }
+                if let Some(acao) = acao {
                     match acao {
                         AcaoMapa::Selecionar(i) => self.selecionar(i),
                         AcaoMapa::Adicionar(p) => self.adicionar(p),
@@ -689,6 +835,9 @@ impl App {
                             ));
                         }
                     }
+                }
+                if self.mapa.consumir_fim_arraste() {
+                    self.terminar_grupo();
                 }
             });
 
@@ -752,5 +901,37 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         self.desenhar(ui);
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn projeto(nome: &str) -> Projeto {
+        Projeto {
+            nome: nome.into(),
+            protegido: false,
+            bomba: [0.0, 0.0],
+            p_alvo: 25.0,
+            fixo_por_posicao: false,
+            catalogo: Vec::new(),
+            canhoes: Vec::new(),
+            rotacao: 1.0,
+            fora: Vec::new(),
+            direcao_plantio: None,
+            extra: Default::default(),
+        }
+    }
+
+    #[test]
+    fn pilha_de_desfazer_limita_a_100() {
+        let mut pilha = Vec::new();
+        for i in 0..150 {
+            empilhar_estado(&mut pilha, projeto(&format!("p{i}")));
+        }
+        assert_eq!(pilha.len(), 100);
+        assert_eq!(pilha.first().unwrap().nome, "p50");
+        assert_eq!(pilha.last().unwrap().nome, "p149");
     }
 }

@@ -392,24 +392,23 @@ fn editor(ui: &mut Ui, app: &mut App, i: usize) {
         .resultado()
         .and_then(|r| r.canhoes.get(i))
         .map(|h| (h.setor_ini, h.setor_larg));
-    let canhao = &mut app.projeto.canhoes[i];
+    let canhao = app.projeto.canhoes[i].clone();
     let setor_antes = (canhao.setor_auto, canhao.ini, canhao.larg);
-    if ui
-        .checkbox(&mut canhao.setor_auto, "Setor automático")
-        .changed()
-        && !canhao.setor_auto
-    {
+    let mut setor_auto = canhao.setor_auto;
+    let mut ini_salvo = canhao.ini;
+    let mut larg_salvo = canhao.larg;
+    if ui.checkbox(&mut setor_auto, "Setor automático").changed() && !setor_auto {
         if let Some((inicio, abertura)) = auto {
-            canhao.ini = inicio;
-            canhao.larg = abertura;
+            ini_salvo = inicio;
+            larg_salvo = abertura;
         }
     }
-    let (mut ini, mut larg) = if canhao.setor_auto {
-        auto.unwrap_or((canhao.ini, canhao.larg))
+    let (mut ini, mut larg) = if setor_auto {
+        auto.unwrap_or((ini_salvo, larg_salvo))
     } else {
-        (canhao.ini, canhao.larg)
+        (ini_salvo, larg_salvo)
     };
-    ui.add_enabled_ui(!canhao.setor_auto, |ui| {
+    ui.add_enabled_ui(!setor_auto, |ui| {
         ui.horizontal(|ui| {
             ui.label("Início");
             ui.add(
@@ -429,24 +428,29 @@ fn editor(ui: &mut Ui, app: &mut App, i: usize) {
             );
         });
     });
-    if !canhao.setor_auto {
-        canhao.ini = ini;
-        canhao.larg = larg;
+    if !setor_auto {
+        ini_salvo = ini;
+        larg_salvo = larg;
     }
-    let setor_depois = (canhao.setor_auto, canhao.ini, canhao.larg);
-    let mudou_trava = ui.checkbox(&mut canhao.travado, "Travado").changed();
-    let travado = canhao.travado;
+    let setor_depois = (setor_auto, ini_salvo, larg_salvo);
+    let mut travado = canhao.travado;
+    let mudou_trava = ui.checkbox(&mut travado, "Travado").changed();
     ui.label("Motivo da posição");
-    let antes = canhao.motivo.clone();
+    let mut motivo_local = canhao.motivo.clone();
     let texto_motivo = ui.add(
-        egui::TextEdit::multiline(&mut canhao.motivo)
+        egui::TextEdit::multiline(&mut motivo_local)
             .id_salt(("motivo", i))
             .desired_rows(2)
             .desired_width(f32::INFINITY),
     );
-    let motivo = texto_motivo.changed().then(|| canhao.motivo.clone());
+    let motivo = texto_motivo.changed().then_some(motivo_local);
 
     if setor_antes != setor_depois {
+        app.antes_de_mudar();
+        let c = &mut app.projeto.canhoes[i];
+        c.setor_auto = setor_auto;
+        c.ini = ini_salvo;
+        c.larg = larg_salvo;
         app.alteracao(
             "setor",
             json!({"canhao": i + 1, "antes": setor_antes, "depois": setor_depois}),
@@ -454,6 +458,8 @@ fn editor(ui: &mut Ui, app: &mut App, i: usize) {
         app.atualizar(false);
     }
     if mudou_trava {
+        app.antes_de_mudar();
+        app.projeto.canhoes[i].travado = travado;
         app.alteracao(
             if travado {
                 "travar_canhao"
@@ -464,9 +470,11 @@ fn editor(ui: &mut Ui, app: &mut App, i: usize) {
         );
     }
     if let Some(motivo) = motivo {
+        app.antes_de_mudar();
+        app.projeto.canhoes[i].motivo = motivo.clone();
         app.alteracao(
             "motivo",
-            json!({"canhao": i + 1, "antes": antes, "depois": motivo}),
+            json!({"canhao": i + 1, "antes": canhao.motivo, "depois": motivo}),
         );
     }
 

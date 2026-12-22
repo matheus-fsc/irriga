@@ -45,6 +45,13 @@ pub fn mostrar(ctx: &egui::Context, app: &mut App) {
 
 impl Catalogo {
     fn mostrar(&mut self, ui: &mut Ui, app: &mut App) {
+        if self
+            .selecionado
+            .is_some_and(|i| i >= app.projeto.catalogo.len())
+        {
+            self.selecionado = None;
+            self.erro = None;
+        }
         ui.horizontal(|ui| {
             if ui.button("Novo modelo").clicked() {
                 *self = Self::default();
@@ -155,6 +162,7 @@ impl Catalogo {
                 Button::new("Apagar"),
             );
             if apagar.clicked() {
+                app.antes_de_mudar();
                 let removido = app.projeto.catalogo.remove(i.unwrap());
                 if app.modelo_novo == removido.nome {
                     app.modelo_novo.clone_from(&app.projeto.catalogo[0].nome);
@@ -179,9 +187,11 @@ impl Catalogo {
                     .clicked()
                 {
                     let nome = app.projeto.catalogo[i].nome.clone();
+                    app.iniciar_grupo();
                     for posicao in 0..app.projeto.canhoes.len() {
                         app.mudar_modelo(posicao, nome.clone());
                     }
+                    app.terminar_grupo();
                 }
                 if ui.button("Usar nos novos").clicked() {
                     app.modelo_novo.clone_from(&app.projeto.catalogo[i].nome);
@@ -224,6 +234,8 @@ impl Catalogo {
             if &catalogo[i] == modelo {
                 return;
             }
+            app.iniciar_grupo();
+            app.antes_de_mudar();
             let anterior = std::mem::replace(&mut app.projeto.catalogo[i], modelo.clone());
             if anterior.nome != *nome {
                 for posicao in 0..app.projeto.canhoes.len() {
@@ -240,8 +252,10 @@ impl Catalogo {
                 json!({"antes": anterior, "depois": modelo}),
             );
             app.atualizar(false);
+            app.terminar_grupo();
         } else {
             self.selecionado = Some(app.projeto.catalogo.len());
+            app.antes_de_mudar();
             app.projeto.catalogo.push(modelo.clone());
             app.alteracao("adicionar_modelo", json!({"modelo": modelo}));
         }

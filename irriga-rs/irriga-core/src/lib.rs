@@ -6,6 +6,7 @@
 //!
 //! Referência numérica: implementação Python em `scripts/` → casos em `testes/casos/*.json`
 //! (gerados por `scripts/exportar_casos_teste.py`). Cada valor do config tem origem marcada no YAML.
+pub mod catalogo_oci;
 pub mod config;
 pub mod custos;
 pub mod emissor;
