@@ -114,7 +114,8 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
         &premissas,
         &format!("Canhão desacelerado ({:.0} %)", args.rotacao * 100.0),
     );
-    let area_fora = canhao.area_nao_irrigada_m2;
+    // só a área deixada de fora de propósito (a área com pouca água é própria de cada sistema)
+    let area_fora = (dados.grade.n_dentro() as f64 - resultado.area_irrigada_m2).max(0.0);
     let mut opcoes = vec![canhao, canhao_50, lento];
 
     let gotejo = opcoes_gotejo(&dados).and_then(|mut op| {
