@@ -202,6 +202,19 @@ impl Comparacao {
     }
 }
 
+/// Mesmo texto do `irriga gotejo`: direção das linhas, cabeceira, metros de cano.
+pub fn tracado(g: &ResultadoGotejo) -> String {
+    let linhas = format!("linhas a {:.0}°", g.azimute_graus);
+    match &g.cabeceira {
+        Some(_) => format!(
+            "{linhas}, cabeceira a {:.0} % de cada linha (fita para os dois lados), {:.0} m de cano 50 mm",
+            100.0 * g.cabeceira_frac,
+            g.materiais.cano_50_m
+        ),
+        None => format!("{linhas}, cada linha alimentada pela ponta, {:.0} m de cano 50 mm", g.materiais.cano_50_m),
+    }
+}
+
 fn reais(v: f64) -> String {
     let inteiro = v.round() as i64;
     let s = inteiro.abs().to_string();
@@ -248,6 +261,7 @@ fn tabela(ui: &mut egui::Ui, s: &Saida) {
                 "Gotejo: {:.0} m de fita, {} setores, bomba {:.1} h/dia no pico, {:.0} L de gasolina na safra.",
                 g.comprimento_total_m, g.setores.len(), g.horas_dia_pico, g.combustivel_l_safra
             )));
+            ui.label(tema::suave(format!("Gotejo · traçado mais barato: {}", tracado(g))));
         }
     });
 }

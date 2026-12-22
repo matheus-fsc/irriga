@@ -99,6 +99,7 @@ impl App {
         };
         ctx.set_zoom_factor(app.letra);
         app.comparacao.aberta = opcoes.comparar;
+        app.mostrar_gotejo = opcoes.gotejo;
         if opcoes.captura.is_some() {
             let inicial = motor::calcular(
                 &app.dados,
@@ -109,7 +110,7 @@ impl App {
             );
             app.receber(ctx, inicial);
             app.selecionado = (!app.projeto.canhoes.is_empty()).then_some(0);
-            if opcoes.comparar {
+            if opcoes.comparar || opcoes.gotejo {
                 let (d, p) = (Arc::clone(&app.dados), app.projeto.clone());
                 app.comparacao.calcular_agora(&d, &p, app.revisao);
                 app.mostrar_gotejo = true;

@@ -42,6 +42,20 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
             });
             ui.checkbox(&mut app.mostrar_gotejo, "Mostrar gotejo (fita e setores)")
                 .on_hover_text("Desenha o projeto de gotejo calculado na comparação");
+            if app.mostrar_gotejo {
+                match app.comparacao.saida.as_ref().and_then(|s| s.gotejo.as_ref()) {
+                    Some(g) => {
+                        ui.add(egui::Label::new(tema::suave(format!(
+                            "Traçado mais barato: {} · {} setores",
+                            crate::comparar::tracado(g),
+                            g.setores.len()
+                        ))).wrap());
+                    }
+                    None => {
+                        ui.label(tema::suave("Calculando o traçado da fita…"));
+                    }
+                }
+            }
 
             let antes = app.projeto.fixo_por_posicao;
             ui.radio_value(

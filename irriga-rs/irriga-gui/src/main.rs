@@ -21,6 +21,7 @@ struct Opcoes {
     falso: bool,
     captura: Option<PathBuf>,
     comparar: bool,
+    gotejo: bool,
 }
 
 impl Opcoes {
@@ -30,6 +31,7 @@ impl Opcoes {
         let mut falso = false;
         let mut captura = None;
         let mut comparar = false;
+        let mut gotejo = false;
         let mut args = std::env::args_os().skip(1);
         while let Some(arg) = args.next() {
             let caminho = |valor: Option<OsString>| {
@@ -45,6 +47,7 @@ impl Opcoes {
                 Some("--projeto") => projeto = Some(caminho(args.next())?),
                 Some("--falso") => falso = true,
                 Some("--comparar") => comparar = true,
+                Some("--gotejo") => gotejo = true,
                 Some("--captura") => captura = Some(caminho(args.next())?),
                 Some("--help" | "-h") => return Ok(None),
                 _ => return Err(format!("Argumento desconhecido: {}", arg.to_string_lossy())),
@@ -59,6 +62,7 @@ impl Opcoes {
             falso,
             captura,
             comparar,
+            gotejo,
         }))
     }
 }
@@ -119,7 +123,7 @@ fn main() -> ExitCode {
     match Opcoes::ler().and_then(|opcoes| match opcoes {
         Some(opcoes) => executar(opcoes),
         None => {
-            println!("Uso: irriga-gui [--dados <pasta>] [--projeto <arquivo.json>] [--falso] [--comparar] [--captura <arquivo.png>]");
+            println!("Uso: irriga-gui [--dados <pasta>] [--projeto <arquivo.json>] [--falso] [--comparar] [--gotejo] [--captura <arquivo.png>]");
             Ok(())
         }
     }) {

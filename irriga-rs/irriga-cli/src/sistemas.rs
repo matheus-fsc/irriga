@@ -49,6 +49,12 @@ pub struct Gotejo {
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..),
         help = "Número do emissor em config.json, começando em 1")]
     emissor: Option<u32>,
+    #[arg(long, value_name = "GRAUS", allow_hyphen_values = true,
+        help = "Direção das linhas (0 = leste, anti-horário). Sem ela, o programa escolhe a mais barata")]
+    azimute: Option<f64>,
+    #[arg(long, value_name = "FRAÇÃO", allow_hyphen_values = true,
+        help = "Cabeceira em fração de cada linha (0,5 = meio); -1 = alimentar pela ponta. Sem ela, escolhe a mais barata")]
+    cabeceira: Option<f64>,
 }
 
 fn nao_negativo(valor: &str) -> Result<f64, String> {
@@ -222,6 +228,8 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
     }
     op.espacamento_linhas_m = args.espacamento.unwrap_or(op.espacamento_linhas_m);
     op.rotacao_max = args.rotacao_max.unwrap_or(op.rotacao_max);
+    op.azimute_graus = args.azimute.or(op.azimute_graus);
+    op.cabeceira = args.cabeceira.or(op.cabeceira);
     let r = projetar_gotejo(&dados, projeto.bomba, &op)
         .map_err(|erro| format!("Gotejo indisponível · {erro}"))?;
     let setores: Vec<_> = r
@@ -249,6 +257,8 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
         "cenario": op.cenario,
         "ciclo_dias": op.ciclo_dias,
         "azimute_graus": r.azimute_graus,
+        "cabeceira": r.cabeceira,
+        "cabeceira_frac": r.cabeceira_frac,
         "linhas": r.linhas.len(),
         "comprimento_total_m": r.comprimento_total_m,
         "setores": setores,
@@ -256,6 +266,7 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
         "horas_dia_pico": r.horas_dia_pico,
         "combustivel_l_safra": r.combustivel_l_safra,
         "reposicao_por_safra": r.reposicao_por_safra,
+        "pontuacao": r.pontuacao,
         "materiais": resumo_compra(&r.materiais),
         "avisos": r.avisos,
     });
@@ -267,6 +278,7 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
             r.comprimento_total_m,
             r.setores.len()
         );
+        println!("{}", descrever_tracado(&r));
         for (i, hid) in r.hid.iter().enumerate() {
             println!(
                 "Setor {} · {:.2} m³/h · rotação {:.1}% · pressão na entrada {:.2} mca · {:.2} h/safra",
@@ -283,6 +295,20 @@ pub fn gotejo(args: Gotejo, json: bool) -> Result<(), String> {
             println!("Aviso · {aviso}");
         }
     })
+}
+
+/// "Linhas a 130° · cabeceira no meio (50 %), 98 m de cano" – texto do traçado escolhido.
+pub fn descrever_tracado(r: &ResultadoGotejo) -> String {
+    let linhas = format!("Linhas a {:.0}°", r.azimute_graus);
+    match &r.cabeceira {
+        Some(c) => format!(
+            "{linhas} · cabeceira a {:.0} % de cada linha ({} pontos), fita para os dois lados · rede de cano 50: {:.0} m",
+            100.0 * r.cabeceira_frac,
+            c.len(),
+            r.materiais.cano_50_m,
+        ),
+        None => format!("{linhas} · cada linha alimentada pela ponta · rede de cano 50: {:.0} m", r.materiais.cano_50_m),
+    }
 }
 
 fn opcoes_gotejo(dados: &Dados) -> Result<OpcoesGotejo, String> {

@@ -125,3 +125,58 @@ fn projeto_na_lavoura_real() {
     let por_mm_gotejo = r.combustivel_l_safra / r.lamina_bruta_safra_mm * (d.geo.lavoura.area() / area);
     assert!(por_mm_gotejo < 0.6 * por_mm_canhao, "gotejo {por_mm_gotejo} L/mm vs canhão {por_mm_canhao}");
 }
+
+#[test]
+fn cabeceira_no_meio_divide_as_linhas() {
+    // quadrado 100 m, linhas leste-oeste: cabeceira a 50 % → cada linha vira 2 laterais de 50 m com entrada no meio
+    let linhas = g::tracar_linhas(&quadrado(100.0), 2.0, 0.0);
+    let n = linhas.len();
+    let (laterais, cab) = g::dividir_na_cabeceira(linhas, 0.5);
+    assert_eq!(laterais.len(), 2 * n);
+    assert_eq!(cab.len(), n);
+    for l in &laterais {
+        perto(l.comprimento_m, 50.0, 1e-9, "metade");
+        perto(l.a[0], 50.0, 1e-9, "entrada na cabeceira");
+    }
+    // um lado inteiro primeiro, depois o outro (setores de um lado só)
+    assert!(laterais[..n].iter().all(|l| l.b[0] < 1.0));
+    assert!(laterais[n..].iter().all(|l| l.b[0] > 99.0));
+    let total: f64 = laterais.iter().map(|l| l.comprimento_m).sum();
+    perto(total, 100.0 * n as f64, 1e-6, "fita conservada");
+}
+
+#[test]
+fn arvore_minima_em_linha_reta() {
+    let pts = [[0.0, 0.0], [3.0, 0.0], [1.0, 0.0], [2.0, 0.0]];
+    let a = g::arvore_minima(&pts);
+    assert_eq!(a.len(), 3);
+    let soma: f64 = a.iter().map(|[p, q]| (p[0] - q[0]).hypot(p[1] - q[1])).sum();
+    perto(soma, 3.0, 1e-12, "MST colinear");
+}
+
+#[test]
+fn tracado_escolhido_nao_perde_para_os_fixos() {
+    let d = dados();
+    let proj: irriga_core::Projeto =
+        serde_json::from_value(caso("projetos.json")["casos"][0]["projeto"].clone()).unwrap();
+    let op = g::OpcoesGotejo::padrao(&d);
+    let melhor = g::projetar(&d, proj.bomba, &op).expect("ótimo");
+    for (az, cab) in [(130.0, -1.0), (30.0, 0.5), (170.0, -1.0)] {
+        let mut o = op.clone();
+        o.azimute_graus = Some(az);
+        o.cabeceira = Some(cab);
+        let r = g::projetar(&d, proj.bomba, &o).expect("fixo");
+        assert!(melhor.pontuacao <= r.pontuacao + 1e-6, "{az}°/{cab}: {} < {}", r.pontuacao, melhor.pontuacao);
+    }
+    // a rede de cano liga bomba + todas as entradas
+    let n_entradas = {
+        let mut v: Vec<[f64; 2]> = Vec::new();
+        for l in &melhor.linhas {
+            if !v.iter().any(|q| (q[0] - l.a[0]).hypot(q[1] - l.a[1]) < 1e-6) {
+                v.push(l.a);
+            }
+        }
+        v.len()
+    };
+    assert_eq!(melhor.canos.len(), n_entradas);
+}

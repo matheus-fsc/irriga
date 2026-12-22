@@ -72,6 +72,11 @@ pub struct OpcoesGotejo {
     /// áreas da lavoura que não recebem fita (mesmo significado de `Projeto::fora`)
     #[serde(default)]
     pub fora: Vec<Poligono>,
+    /// posição da CABECEIRA (cano que atravessa a lavoura e alimenta a fita para os dois lados), em fração
+    /// do comprimento de CADA linha (0,5 = no meio de cada linha: o cano acompanha o formato da lavoura). `Some(-1)` = sem cabeceira
+    /// (cada linha alimentada pela ponta). `None` = o programa escolhe a mais barata (com o azimute).
+    #[serde(default)]
+    pub cabeceira: Option<f64>,
 }
 
 fn turno_padrao() -> f64 {
@@ -99,6 +104,7 @@ impl OpcoesGotejo {
             cenario: custos.cenario,
             turno_dias: turno_padrao(),
             fora: Vec::new(),
+            cabeceira: None,
         }
     }
 }
@@ -355,6 +361,14 @@ pub struct ResultadoGotejo {
     /// compra da fita a cada `vida_safras` (R$/safra)
     pub reposicao_por_safra: f64,
     pub avisos: Vec<String>,
+    /// cabeceira escolhida: o cano passa por estes pontos (None = linhas alimentadas pela ponta)
+    pub cabeceira: Option<Vec<Pt>>,
+    /// fração de cada linha onde fica a cabeceira (−1 = sem cabeceira)
+    pub cabeceira_frac: f64,
+    /// trechos da rede de cano 50 (bomba → cabeceira/entradas), menor árvore
+    pub canos: Vec<[Pt; 2]>,
+    /// custo usado na escolha: compra + safras × (reposição + gasolina)
+    pub pontuacao: f64,
 }
 
 /// Projeto completo de gotejo para a lavoura, com a bomba em `bomba` (margem do córrego):
@@ -374,7 +388,42 @@ pub struct ResultadoGotejo {
 ///    rede dos canhões: soma das distâncias da MST × folga); válvula de pé; manômetro.
 ///
 /// Erros incluem catálogo vazio, polígono sem linhas e bomba incapaz mesmo com 1 linha por setor.
+/// Escolhe o traçado mais barato: azimute (passo 5°, se `op.azimute_graus` for None) × posição da cabeceira
+/// (se `op.cabeceira` for None: sem cabeceira ou 25–75 % do comprimento). Critério: compra + safras do horizonte
+/// × (reposição da fita + gasolina). Depois detalha com `projetar_fixo`.
 pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGotejo, String> {
+    let azimutes: Vec<f64> = match op.azimute_graus {
+        Some(a) => vec![a],
+        None => (0..180).step_by(5).map(f64::from).collect(),
+    };
+    let fracoes: Vec<f64> = match op.cabeceira {
+        Some(f) => vec![f],
+        None => vec![-1.0, 0.25, 0.35, 0.45, 0.5, 0.55, 0.65, 0.75],
+    };
+    let mut melhor: Option<ResultadoGotejo> = None;
+    let mut primeiro_erro = None;
+    for &az in &azimutes {
+        for &f in &fracoes {
+            let mut o = op.clone();
+            o.azimute_graus = Some(az);
+            o.cabeceira = Some(f);
+            match projetar_fixo(d, bomba, &o) {
+                Ok(r) => {
+                    if melhor.as_ref().is_none_or(|m| r.pontuacao < m.pontuacao - 1e-9) {
+                        melhor = Some(r);
+                    }
+                }
+                Err(e) => {
+                    primeiro_erro.get_or_insert(e);
+                }
+            }
+        }
+    }
+    melhor.ok_or_else(|| primeiro_erro.unwrap_or_else(|| "nenhum traçado de gotejo possível".into()))
+}
+
+/// Projeto com azimute e cabeceira dados (None → automático só para o azimute por nº de linhas).
+pub fn projetar_fixo(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGotejo, String> {
     let cfg = &d.cfg;
     if cfg.catalogo_gotejo.is_empty() {
         return Err("Catálogo de gotejo vazio".into());
@@ -413,6 +462,20 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
     if linhas.is_empty() {
         return Err("Polígono sem linhas de gotejo com o espaçamento e azimute escolhidos".into());
     }
+    let frac = op.cabeceira.unwrap_or(-1.0);
+    let (linhas, cabeceira) = if frac >= 0.0 {
+        let (l, c) = dividir_na_cabeceira(linhas, frac);
+        (l, Some(c))
+    } else {
+        (linhas, None)
+    };
+    // ponto da cabeceira mais perto da bomba: o principal vai bomba → P0 → ao longo da cabeceira
+    let p0 = cabeceira.as_ref().and_then(|c| {
+        c.windows(2)
+            .map(|w| ponto_mais_proximo(bomba, w[0], w[1]))
+            .chain(c.first().copied())
+            .min_by(|a, b| distancia(bomba, *a).total_cmp(&distancia(bomba, *b)))
+    });
     let linhas = limitar_laterais(linhas, e)?;
     let comprimento_total_m = linhas.iter().map(|l| l.comprimento_m).sum();
 
@@ -451,7 +514,8 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
         let perda_lateral = s.linhas.iter().map(|&i| perdas[i]).fold(0.0, f64::max);
         let p_entrada_mca = e.pressao_nominal_mca + 0.5 * perda_lateral;
         let vazao_m3h = s.vazao_m3h;
-        let l_principal = distancia(bomba, s.entrada) * cfg.tubos.folga_desenho;
+        let caminho = p0.map_or(distancia(bomba, s.entrada), |p| distancia(bomba, p) + distancia(p, s.entrada));
+        let l_principal = caminho * cfg.tubos.folga_desenho;
         let perdas_principal =
             hazen_williams_j(vazao_m3h, op.d_principal_mm, cfg.tubos.c_hazen) * l_principal * 1.10;
         let h_bomba_mca = (altura_estatica(s.entrada, p_entrada_mca)
@@ -518,7 +582,8 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
             op.horas_max_dia
         ));
     }
-    let (materiais, reposicao_por_safra) = materiais_gotejo(
+    let canos;
+    let (mut materiais, reposicao_por_safra) = materiais_gotejo(
         cfg,
         e,
         bomba,
@@ -527,6 +592,36 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
         comprimento_total_m,
         &mut avisos,
     );
+    {
+        // cano 50 de verdade: com cabeceira = bomba → cabeceira + a cabeceira inteira; sem cabeceira = árvore até
+        // os setores + o cano que corre pelas pontas das linhas de cada setor (passando de entrada em entrada).
+        // Rede de cano 50: a menor árvore que liga a bomba a TODAS as entradas de fita (cabeceira, pontas das
+        // linhas e entradas de trechos cortados) – funciona com lavoura irregular.
+        let mut pontos = vec![bomba];
+        for l in &linhas {
+            if !pontos.iter().any(|q| distancia(*q, l.a) < 1e-6) {
+                pontos.push(l.a);
+            }
+        }
+        canos = arvore_minima(&pontos);
+        let cano = canos.iter().map(|[a, b]| distancia(*a, *b)).sum::<f64>() * cfg.tubos.folga_desenho;
+        let existente = cfg.movel.cano_50_existente_m;
+        let barras = ((cano - existente).max(0.0) / 6.0).ceil() as u32;
+        materiais.cano_50_m = cano;
+        materiais.itens.retain(|i| !i.item.starts_with("Cano 50 mm"));
+        if barras > 0 {
+            materiais.itens.push(Item {
+                item: "Cano 50 mm rosca (barra de 6 m)".into(),
+                quantidade: barras,
+                preco_unit: cfg.movel.preco_cano_50_rosca_barra,
+                obs: format!("Principal + cabeceira; descontados {existente:.0} m de cano existente"),
+            });
+        }
+    }
+    let premissas = cfg.custos.clone().unwrap_or_default();
+    let pontuacao = materiais.total_sem_opcionais()
+        + f64::from(premissas.safras_horizonte)
+            * (reposicao_por_safra + combustivel_l_safra * premissas.preco_gasolina_l);
 
     Ok(ResultadoGotejo {
         azimute_graus,
@@ -542,7 +637,78 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
         materiais,
         reposicao_por_safra,
         avisos,
+        cabeceira,
+        cabeceira_frac: frac,
+        canos,
+        pontuacao,
     })
+}
+
+/// Menor árvore (Prim) ligando os pontos; devolve as arestas.
+pub fn arvore_minima(pontos: &[Pt]) -> Vec<[Pt; 2]> {
+    let n = pontos.len();
+    if n < 2 {
+        return Vec::new();
+    }
+    let mut dentro = vec![false; n];
+    let mut melhor = vec![(f64::INFINITY, 0usize); n];
+    dentro[0] = true;
+    for i in 1..n {
+        melhor[i] = (distancia(pontos[0], pontos[i]), 0);
+    }
+    let mut arestas = Vec::with_capacity(n - 1);
+    for _ in 1..n {
+        let Some(k) = (0..n).filter(|&i| !dentro[i]).min_by(|&a, &b| melhor[a].0.total_cmp(&melhor[b].0)) else {
+            break;
+        };
+        dentro[k] = true;
+        arestas.push([pontos[melhor[k].1], pontos[k]]);
+        for i in 0..n {
+            if !dentro[i] {
+                let d = distancia(pontos[k], pontos[i]);
+                if d < melhor[i].0 {
+                    melhor[i] = (d, k);
+                }
+            }
+        }
+    }
+    arestas
+}
+
+fn ponto_mais_proximo(p: Pt, a: Pt, b: Pt) -> Pt {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 > 0.0 {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    [a[0] + t * dx, a[1] + t * dy]
+}
+
+/// Corta cada linha na fração `frac` do seu comprimento: viram 2 laterais com a entrada (a) no ponto de corte.
+/// Os pontos de corte formam a CABECEIRA (o cano acompanha o meio da lavoura, mesmo irregular). Linha curta
+/// demais para cortar (< 1 m de um lado) fica inteira, alimentada pela ponta mais próxima do corte.
+/// Ordem de saída: um lado (por offset), depois o outro – assim cada setor fica de um lado só.
+/// Retorna (laterais, pontos da cabeceira na ordem das linhas).
+pub fn dividir_na_cabeceira(linhas: Vec<LinhaGotejo>, frac: f64) -> (Vec<LinhaGotejo>, Vec<Pt>) {
+    let f = frac.clamp(0.0, 1.0);
+    let (mut tras, mut frente, mut cabeceira) = (Vec::new(), Vec::new(), Vec::new());
+    for l in linhas {
+        let c = [l.a[0] + f * (l.b[0] - l.a[0]), l.a[1] + f * (l.b[1] - l.a[1])];
+        let (la, lb) = (f * l.comprimento_m, (1.0 - f) * l.comprimento_m);
+        cabeceira.push(c);
+        if la >= 1.0 && lb >= 1.0 {
+            tras.push(LinhaGotejo { a: c, b: l.a, comprimento_m: la });
+            frente.push(LinhaGotejo { a: c, b: l.b, comprimento_m: lb });
+        } else if la < lb {
+            frente.push(l);
+        } else {
+            tras.push(LinhaGotejo { a: l.b, b: l.a, comprimento_m: l.comprimento_m });
+        }
+    }
+    tras.extend(frente);
+    (tras, cabeceira)
 }
 
 fn limitar_laterais(

@@ -210,7 +210,8 @@ impl MapaUi {
                 desenhar_textura(&painter, textura, extensao.tela(camera, rect));
             }
         }
-        if let (Some(textura), Some(_)) = (&self.lamina, vista.resultado) {
+        let so_gotejo = vista.gotejo.is_some();
+        if let (Some(textura), Some(_), false) = (&self.lamina, vista.resultado, so_gotejo) {
             desenhar_textura(&painter, textura, self.extensao.tela(camera, rect));
         }
         self.desenhar_geo(&painter, camera, rect, vista.dados);
@@ -218,7 +219,9 @@ impl MapaUi {
         if let Some(g) = vista.gotejo {
             desenhar_gotejo(&painter, camera, rect, g);
         }
-        self.desenhar_rede(&painter, camera, rect, vista);
+        if !so_gotejo {
+            self.desenhar_rede(&painter, camera, rect, vista);
+        }
         self.desenhar_objetos(&painter, camera, rect, vista);
         legenda(&painter, rect, camera, vista.dados.demanda.lamina_bruta_mm);
         painter.rect_stroke(rect, 0, Stroke::new(1.0, tema::BORDA), StrokeKind::Inside);
@@ -460,8 +463,11 @@ impl MapaUi {
             };
             arco(painter, p, (r * camera.escala) as f32, ini, larg, realce);
         };
+        // com a camada do gotejo, os canhões ficam escondidos (só a bomba aparece)
+        let canhoes: &[irriga_core::projeto::Canhao] =
+            if vista.gotejo.is_some() { &[] } else { &vista.projeto.canhoes };
         if vista.alcance {
-            for (i, c) in vista.projeto.canhoes.iter().enumerate() {
+            for (i, c) in canhoes.iter().enumerate() {
                 setor(
                     i,
                     camera.tela(rect, [c.x, c.y]),
@@ -469,7 +475,7 @@ impl MapaUi {
                 );
             }
         }
-        for (i, c) in vista.projeto.canhoes.iter().enumerate() {
+        for (i, c) in canhoes.iter().enumerate() {
             let p = camera.tela(rect, [c.x, c.y]);
             let cor = hid(i).map_or(tema::SUAVE, |h| tema::pressao(h.p_mca, minima));
             if vista.selecionado == Some(i) {
@@ -871,6 +877,12 @@ fn desenhar_gotejo(p: &Painter, camera: Camera, rect: Rect, g: &ResultadoGotejo)
             let l = &g.linhas[i];
             p.line_segment([camera.tela(rect, l.a), camera.tela(rect, l.b)], Stroke::new(1.3, cor));
         }
+    }
+    // rede de cano 50 do gotejo (principal + cabeceira): contorno escuro + laranja, como os canos dos canhões
+    for [a, b] in &g.canos {
+        let (a, b) = (camera.tela(rect, *a), camera.tela(rect, *b));
+        p.line_segment([a, b], Stroke::new(5.0, Color32::from_black_alpha(200)));
+        p.line_segment([a, b], Stroke::new(2.6, COR_CANO_50));
     }
     for (k, s) in g.setores.iter().enumerate() {
         let c = camera.tela(rect, s.entrada);
