@@ -96,8 +96,20 @@ pub fn ponto_operacao(
     desnivel_m: f64,
     trechos: &[(f64, f64)],
 ) -> PontoOperacao {
+    ponto_operacao_rotacao(cfg, k, desnivel_m, trechos, 1.0)
+}
+
+/// Igual a `ponto_operacao`, com o motor na rotação relativa `n` (leis de afinidade, `curva_bomba_rotacao`).
+pub fn ponto_operacao_rotacao(
+    cfg: &Config,
+    k: f64,
+    desnivel_m: f64,
+    trechos: &[(f64, f64)],
+    n: f64,
+) -> PontoOperacao {
+    let curva = |q: f64| if n == 1.0 { curva_bomba(cfg, q) } else { curva_bomba_rotacao(cfg, q, n) };
     let mut inferior = 0.01;
-    let mut superior = cfg.bomba.qmax_m3h - 0.01;
+    let mut superior = (cfg.bomba.qmax_m3h * n - 0.01).max(0.02);
     let mut q_m3h = 0.0;
     let mut perdas_mca = 0.0;
     for _ in 0..80 {
@@ -108,7 +120,7 @@ pub fn ponto_operacao(
             .sum();
         // O acréscimo de 10% cobre as perdas localizadas da linha.
         perdas_mca = perdas_succao(cfg, q_m3h) + perdas_linha * 1.10;
-        let sobra = curva_bomba(cfg, q_m3h)
+        let sobra = curva(q_m3h)
             - cfg.relevo.altura_succao_m
             - desnivel_m
             - perdas_mca
@@ -121,7 +133,7 @@ pub fn ponto_operacao(
     }
     PontoOperacao {
         q_m3h,
-        h_mca: curva_bomba(cfg, q_m3h),
+        h_mca: curva(q_m3h),
         p_mca: (q_m3h / k).powi(2),
         perdas_mca,
     }
@@ -220,7 +232,7 @@ pub fn rede_arvore(cfg: &Config, dem: &Dem, projeto: &Projeto) -> Rede {
         if linha.is_empty() {
             linha.push((1.0, d50));
         }
-        ponto_operacao(cfg, *k, *desnivel_m, &linha)
+        ponto_operacao_rotacao(cfg, *k, *desnivel_m, &linha, projeto.rotacao)
     };
     let mut resultados: Vec<_> = (0..dados_canhao.len())
         .map(|indice| calcular(indice, &trechos))

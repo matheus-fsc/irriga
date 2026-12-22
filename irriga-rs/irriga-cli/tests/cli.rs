@@ -516,12 +516,15 @@ fn comparar_com_gotejo_indisponivel_retorna_sucesso() {
     let texto = dir.texto(&args);
     assert!(texto.contains("Canhão móvel (projeto)"));
     assert!(texto.contains("Canhão só 50 mm"));
+    assert!(texto.contains("Canhão desacelerado"));
     assert!(texto.contains("Gotejo setorizado indisponível"));
     assert!(texto.contains("catálogo de emissores de gotejo está vazio"));
 
     let resposta = dir.json(&args);
-    assert_eq!(resposta["opcoes"].as_array().unwrap().len(), 2);
-    assert_eq!(resposta["premissas"], cfg["custos"]);
+    assert_eq!(resposta["opcoes"].as_array().unwrap().len(), 3);
+    for (chave, valor) in cfg["custos"].as_object().unwrap() {
+        assert_eq!(&resposta["premissas"][chave], valor, "premissa {chave}");
+    }
     let indisponiveis = resposta["indisponiveis"].as_array().unwrap();
     assert_eq!(indisponiveis.len(), 1);
     assert_eq!(indisponiveis[0]["nome"], "Gotejo setorizado");

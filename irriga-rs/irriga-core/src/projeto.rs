@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::emissor::ModeloEmissor;
-use crate::geo::Pt;
+use crate::geo::{Poligono, Pt};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Projeto {
@@ -18,6 +18,12 @@ pub struct Projeto {
     pub fixo_por_posicao: bool,
     pub catalogo: Vec<ModeloEmissor>,
     pub canhoes: Vec<Canhao>,
+    /// rotação relativa do motor (1,0 = acelerado; o produtor rega com ~0,65–0,75 para gastar menos)
+    #[serde(default = "um", skip_serializing_if = "e_um")]
+    pub rotacao: f64,
+    /// áreas da lavoura que NÃO serão irrigadas (cantos caros, encharcados, sequeiro…) – UTM
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fora: Vec<Poligono>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -45,6 +51,12 @@ pub struct Canhao {
     pub extra: Map<String, Value>,
 }
 
+fn um() -> f64 {
+    1.0
+}
+fn e_um(x: &f64) -> bool {
+    *x == 1.0
+}
 fn verdadeiro() -> bool {
     true
 }
@@ -60,6 +72,10 @@ impl Projeto {
     pub fn salvar(&self, caminho: impl AsRef<std::path::Path>) -> Result<(), String> {
         let t = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         std::fs::write(caminho, t).map_err(|e| e.to_string())
+    }
+    /// Ponto (x, y) está numa área marcada como fora da irrigação?
+    pub fn esta_fora(&self, x: f64, y: f64) -> bool {
+        self.fora.iter().any(|p| p.contem(x, y))
     }
     pub fn modelo(&self, nome: &str) -> Option<&ModeloEmissor> {
         self.catalogo.iter().find(|m| m.nome == nome)

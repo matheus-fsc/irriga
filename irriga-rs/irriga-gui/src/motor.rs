@@ -117,6 +117,7 @@ impl Motor for MotorFalso {
         let metricas = metricas(&mapa, &d.grade);
         let materiais = materiais::materiais(&d.cfg, p, &rede.trechos);
         Resultado {
+            area_irrigada_m2: d.grade.n_dentro() as f64,
             rede,
             canhoes,
             mapa,

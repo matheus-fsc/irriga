@@ -26,6 +26,16 @@ pub struct Comparacao {
     hora: Option<f64>,
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
     safras: Option<u32>,
+    #[arg(long, value_name = "FRAÇÃO", value_parser = fracao_positiva, default_value_t = 0.7,
+        help = "Rotação do motor na opção \"canhão desacelerado\" (1 = acelerado)")]
+    rotacao: f64,
+    #[arg(long, value_name = "HORAS", value_parser = nao_negativo, help = "Horas para mudar o canhão de lugar")]
+    troca_canhao: Option<f64>,
+    #[arg(long, value_name = "SAFRAS", value_parser = positivo, help = "Quantas safras a fita dura")]
+    vida_fita: Option<f64>,
+    #[arg(long, value_name = "R$/m²", value_parser = nao_negativo,
+        help = "Valor da produção por m² por safra (cobra a área deixada sem irrigação)")]
+    valor_producao: Option<f64>,
 }
 
 #[derive(Args)]
@@ -77,6 +87,8 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
     premissas.preco_gasolina_l = args.gasolina.unwrap_or(premissas.preco_gasolina_l);
     premissas.valor_hora_trabalho = args.hora.unwrap_or(premissas.valor_hora_trabalho);
     premissas.safras_horizonte = args.safras.unwrap_or(premissas.safras_horizonte);
+    premissas.horas_por_troca_canhao = args.troca_canhao.unwrap_or(premissas.horas_por_troca_canhao);
+    premissas.valor_producao_r_m2 = args.valor_producao.unwrap_or(premissas.valor_producao_r_m2);
     if premissas.safras_horizonte == 0 {
         return Err("O horizonte da comparação precisa ter pelo menos uma safra. Confira config.json ou use --safras.".into());
     }
@@ -93,16 +105,32 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
     let resultado = simular(&dados, &projeto, false);
     let canhao_50 =
         custos::opcao_canhao(&dados, &projeto, &resultado, &premissas, "Canhão só 50 mm");
-    let mut opcoes = vec![canhao, canhao_50];
+    projeto.rotacao = args.rotacao;
+    let resultado = simular(&dados, &projeto, false);
+    let lento = custos::opcao_canhao(
+        &dados,
+        &projeto,
+        &resultado,
+        &premissas,
+        &format!("Canhão desacelerado ({:.0} %)", args.rotacao * 100.0),
+    );
+    let area_fora = canhao.area_nao_irrigada_m2;
+    let mut opcoes = vec![canhao, canhao_50, lento];
 
     let gotejo = opcoes_gotejo(&dados).and_then(|mut op| {
         op.cenario.clone_from(&premissas.cenario);
         op.ciclo_dias = premissas.ciclo_dias_silagem;
+        op.fora.clone_from(&projeto.fora);
+        if let Some(v) = args.vida_fita {
+            op.emissor.vida_safras = v;
+        }
         projetar_gotejo(&dados, projeto.bomba, &op)
     });
     let indisponivel = match gotejo {
         Ok(r) => {
-            opcoes.push(custos::opcao_gotejo(&dados, &r, &premissas, NOME_GOTEJO));
+            let mut o = custos::opcao_gotejo(&dados, &r, &premissas, NOME_GOTEJO);
+            o.area_nao_irrigada_m2 = area_fora;
+            opcoes.push(o);
             None
         }
         Err(motivo) => Some(motivo),

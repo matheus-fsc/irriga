@@ -69,6 +69,9 @@ pub struct OpcoesGotejo {
     /// a cada ~3 dias por mais tempo, em vez de todo dia por pouco tempo (menos viradas de registro)
     #[serde(default = "turno_padrao")]
     pub turno_dias: f64,
+    /// áreas da lavoura que não recebem fita (mesmo significado de `Projeto::fora`)
+    #[serde(default)]
+    pub fora: Vec<Poligono>,
 }
 
 fn turno_padrao() -> f64 {
@@ -95,6 +98,7 @@ impl OpcoesGotejo {
             ciclo_dias: custos.ciclo_dias_silagem,
             cenario: custos.cenario,
             turno_dias: turno_padrao(),
+            fora: Vec::new(),
         }
     }
 }
@@ -402,7 +406,10 @@ pub fn projetar(d: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<ResultadoGote
     let azimute_graus = op
         .azimute_graus
         .unwrap_or_else(|| melhor_azimute(&d.geo.lavoura, op.espacamento_linhas_m));
-    let linhas = tracar_linhas(&d.geo.lavoura, op.espacamento_linhas_m, azimute_graus);
+    let linhas = remover_areas_fora(
+        tracar_linhas(&d.geo.lavoura, op.espacamento_linhas_m, azimute_graus),
+        &op.fora,
+    );
     if linhas.is_empty() {
         return Err("Polígono sem linhas de gotejo com o espaçamento e azimute escolhidos".into());
     }
@@ -713,4 +720,40 @@ fn materiais_gotejo(
         },
         reposicao,
     )
+}
+
+/// Tira das linhas os pedaços que caem em `fora` (descarta pedaços < 1 m).
+pub fn remover_areas_fora(linhas: Vec<LinhaGotejo>, fora: &[Poligono]) -> Vec<LinhaGotejo> {
+    if fora.is_empty() {
+        return linhas;
+    }
+    let mut saida = Vec::with_capacity(linhas.len());
+    for l in linhas {
+        // intervalos de t a remover (união dos polígonos)
+        let mut tirar: Vec<(f64, f64)> = fora.iter().flat_map(|p| p.intervalos_dentro(l.a, l.b)).collect();
+        tirar.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut t = 0.0;
+        let mut pedacos = Vec::new();
+        for (t0, t1) in tirar {
+            if t0 > t {
+                pedacos.push((t, t0));
+            }
+            t = t.max(t1);
+        }
+        if t < 1.0 {
+            pedacos.push((t, 1.0));
+        }
+        let (dx, dy) = (l.b[0] - l.a[0], l.b[1] - l.a[1]);
+        for (t0, t1) in pedacos {
+            let comprimento_m = l.comprimento_m * (t1 - t0);
+            if comprimento_m >= 1.0 {
+                saida.push(LinhaGotejo {
+                    a: [l.a[0] + dx * t0, l.a[1] + dy * t0],
+                    b: [l.a[0] + dx * t1, l.a[1] + dy * t1],
+                    comprimento_m,
+                });
+            }
+        }
+    }
+    saida
 }

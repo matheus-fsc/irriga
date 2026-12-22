@@ -96,6 +96,23 @@ fn ler<T: for<'a> Deserialize<'a>>(p: &Path) -> Result<T, String> {
 impl Dados {
     pub const MARGEM_GRADE_M: f64 = 40.0;
 
+    /// Grade com a máscara da área IRRIGADA do projeto (lavoura menos `projeto.fora`).
+    pub fn grade_do_projeto(&self, projeto: &Projeto) -> std::borrow::Cow<'_, Grade> {
+        if projeto.fora.is_empty() {
+            return std::borrow::Cow::Borrowed(&self.grade);
+        }
+        let mut g = self.grade.clone();
+        for j in 0..g.ny {
+            for i in 0..g.nx {
+                let k = j * g.nx + i;
+                if g.dentro[k] && projeto.esta_fora(g.x0 + i as f64, g.y0 + j as f64) {
+                    g.dentro[k] = false;
+                }
+            }
+        }
+        std::borrow::Cow::Owned(g)
+    }
+
     pub fn carregar(pasta: impl AsRef<Path>) -> Result<Self, String> {
         let p = pasta.as_ref();
         let cfg = Config::carregar(p.join("config.json"))?;
@@ -125,6 +142,8 @@ pub struct ResultadoCanhao {
 
 #[derive(Debug, Clone)]
 pub struct Resultado {
+    /// área efetivamente irrigada (m², células de 1 m dentro da lavoura e fora de `projeto.fora`)
+    pub area_irrigada_m2: f64,
     pub rede: Rede,
     pub canhoes: Vec<ResultadoCanhao>,
     /// lâmina por rega (mm) já escalada para a lâmina bruta do projeto
@@ -139,7 +158,9 @@ pub struct Resultado {
 pub fn simular(d: &Dados, projeto: &Projeto, vento: bool) -> Resultado {
     let cfg = &d.cfg;
     let rede = hidraulica::rede_arvore(cfg, &d.dem, projeto);
-    let mut mapa = Mapa::zeros(&d.grade);
+    let grade = d.grade_do_projeto(projeto);
+    let grade: &Grade = &grade;
+    let mut mapa = Mapa::zeros(grade);
     let v = vento.then_some(lamina::Vento { para_onde_graus: 225.0, desloc_frac_raio: cfg.layout.vento_desloc_frac_raio });
     let mut setores = Vec::with_capacity(projeto.canhoes.len());
     let mut tempos = Vec::with_capacity(projeto.canhoes.len());
@@ -152,16 +173,16 @@ pub fn simular(d: &Dados, projeto: &Projeto, vento: bool) -> Resultado {
             (c.ini, c.larg)
         };
         setores.push((ini, larg));
-        tempos.push(lamina::carimbo(&mut mapa, &d.grade, c.x, c.y, h.r_m, h.q_m3h, ini, larg, v));
+        tempos.push(lamina::carimbo(&mut mapa, grade, c.x, c.y, h.r_m, h.q_m3h, ini, larg, v));
     }
-    let (soma, n) = mapa.valores.iter().zip(&d.grade.dentro).filter(|(_, dd)| **dd)
+    let (soma, n) = mapa.valores.iter().zip(&grade.dentro).filter(|(_, dd)| **dd)
         .fold((0.0, 0usize), |(s, n), (val, _)| (s + val, n + 1));
     let media = if n > 0 { soma / n as f64 } else { 0.0 };
     let esc = if media > 0.0 { d.demanda.lamina_bruta_mm / media } else { 0.0 };
     for val in &mut mapa.valores {
         *val *= esc;
     }
-    let metricas = lamina::metricas(&mapa, &d.grade);
+    let metricas = lamina::metricas(&mapa, grade);
     let vib = cfg.solo.vib_mm_h.base.unwrap_or(15.0);
     let rend = cfg.bomba.rendimento.base.unwrap_or(0.5);
     let consumo = cfg.bomba.consumo_l_kwh.media();
@@ -178,5 +199,6 @@ pub fn simular(d: &Dados, projeto: &Projeto, vento: bool) -> Resultado {
         });
     }
     let materiais = materiais::materiais(cfg, projeto, &rede.trechos);
-    Resultado { rede, canhoes, mapa, metricas, horas_por_rega: horas, gasolina_l_por_rega: gas, materiais }
+    let area_irrigada_m2 = grade.n_dentro() as f64 * grade.passo * grade.passo;
+    Resultado { area_irrigada_m2, rede, canhoes, mapa, metricas, horas_por_rega: horas, gasolina_l_por_rega: gas, materiais }
 }

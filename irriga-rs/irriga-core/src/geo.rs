@@ -1,6 +1,6 @@
 //! Geometria plana em UTM (metros): polígono, linha, grade de 1 m e DEM (pixel mais próximo).
 //! Implementado (Claude). Reproduz shapely/rasterio como usados em scripts/simulador.py.
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub type Pt = [f64; 2];
 
@@ -9,7 +9,7 @@ pub fn round_py(x: f64) -> f64 {
     x.round_ties_even()
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Poligono(pub Vec<Pt>);
 
 impl Poligono {
@@ -35,6 +35,34 @@ impl Poligono {
         let n = p.len();
         (0..n).map(|i| { let j = (i + 1) % n; p[i][0] * p[j][1] - p[j][0] * p[i][1] }).sum::<f64>().abs() / 2.0
     }
+    /// Intervalos de parâmetro t ∈ [0, 1] do segmento a→b que ficam DENTRO do polígono (ordenados).
+    pub fn intervalos_dentro(&self, a: Pt, b: Pt) -> Vec<(f64, f64)> {
+        let p = &self.0;
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let mut ts = vec![0.0, 1.0];
+        for w in p.windows(2) {
+            let (c, e) = (w[0], w[1]);
+            let (ex, ey) = (e[0] - c[0], e[1] - c[1]);
+            let den = dx * ey - dy * ex;
+            if den.abs() < 1e-12 {
+                continue;
+            }
+            let t = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / den;
+            let u = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / den;
+            if (0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u) {
+                ts.push(t);
+            }
+        }
+        ts.sort_by(f64::total_cmp);
+        ts.dedup_by(|x, y| (*x - *y).abs() < 1e-12);
+        ts.windows(2)
+            .filter(|w| {
+                let m = (w[0] + w[1]) / 2.0;
+                self.contem(a[0] + dx * m, a[1] + dy * m)
+            })
+            .map(|w| (w[0], w[1]))
+            .collect()
+    }
     pub fn limites(&self) -> (f64, f64, f64, f64) {
         let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
         for p in &self.0 {
@@ -50,7 +78,7 @@ impl Poligono {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Linha(pub Vec<Pt>);
 
 impl Linha {

@@ -431,6 +431,8 @@ impl App {
                         fixo_por_posicao: false,
                         catalogo: self.projeto.catalogo.clone(),
                         canhoes: Vec::new(),
+                        rotacao: self.projeto.rotacao,
+                        fora: Vec::new(),
                         extra: Default::default(),
                     };
                     self.carregar(novo, None, true);

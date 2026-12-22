@@ -5,7 +5,7 @@ use irriga_core::custos as c;
 
 fn op(nome: &str, compra: f64, rep: f64, comb: f64, trocas: f64, h: f64, fixas: f64) -> c::Opcao {
     c::Opcao { nome: nome.into(), compra, reposicao_por_safra: rep, combustivel_l_safra: comb, trocas_safra: trocas,
-               horas_por_troca: h, horas_fixas_safra: fixas, horas_bomba_dia_pico: 0.0, obs: vec![] }
+               horas_por_troca: h, horas_fixas_safra: fixas, horas_bomba_dia_pico: 0.0, obs: vec![], area_nao_irrigada_m2: 0.0 }
 }
 
 #[test]
@@ -74,4 +74,43 @@ fn opcao_gotejo_e_comparacao() {
     // gotejo deve dar menos horas de trabalho por safra que mudar canhão
     let h = |n: &str| v.iter().find(|x| x.nome == n).unwrap().trabalho_h_safra;
     assert!(h("gotejo") < h("canhão"));
+}
+
+#[test]
+fn perda_de_producao_na_area_fora() {
+    let pr = c::Premissas { valor_producao_r_m2: 1.2, ..Default::default() };
+    let mut o = op("a", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    o.area_nao_irrigada_m2 = 1000.0;
+    let a = c::avaliar(&o, &pr);
+    perto(a.perda_producao_r_safra, 1000.0 * 1.2 * 0.5, 1e-9, "perda");
+    perto(a.operacional_safra, 600.0, 1e-9, "entra no operacional");
+}
+
+#[test]
+fn canhao_desacelerado_e_area_fora() {
+    let d = dados();
+    let mut proj: irriga_core::Projeto =
+        serde_json::from_value(caso("projetos.json")["casos"][0]["projeto"].clone()).unwrap();
+    let cheio = irriga_core::simular(&d, &proj, false);
+    proj.rotacao = 0.7;
+    let lento = irriga_core::simular(&d, &proj, false);
+    assert!(lento.canhoes.iter().zip(&cheio.canhoes).all(|(a, b)| a.p_mca < b.p_mca && a.r_m < b.r_m));
+    assert!(lento.gasolina_l_por_rega < cheio.gasolina_l_por_rega, "desacelerado gasta menos por rega");
+    // área fora: um quadrado de 30 m em volta do canhão 1
+    proj.rotacao = 1.0;
+    let c1 = proj.canhoes[0].clone();
+    proj.fora = vec![irriga_core::geo::Poligono(vec![[c1.x - 15.0, c1.y - 15.0], [c1.x + 15.0, c1.y - 15.0],
+        [c1.x + 15.0, c1.y + 15.0], [c1.x - 15.0, c1.y + 15.0], [c1.x - 15.0, c1.y - 15.0]])];
+    let r = irriga_core::simular(&d, &proj, false);
+    let tirado = d.grade.n_dentro() as f64 - r.area_irrigada_m2;
+    assert!(tirado > 100.0 && tirado <= 900.0, "área tirada {tirado}");
+    let pr = d.cfg.custos.clone().unwrap();
+    perto(c::opcao_canhao(&d, &proj, &r, &pr, "x").area_nao_irrigada_m2, tirado + r.metricas.seca * r.area_irrigada_m2,
+          1e-9, "área fora + pouca água na opção");
+    // gotejo respeita a área fora
+    let mut og = irriga_core::gotejo::OpcoesGotejo::padrao(&d);
+    let base = irriga_core::gotejo::projetar(&d, proj.bomba, &og).unwrap().comprimento_total_m;
+    og.fora = proj.fora.clone();
+    let menos = irriga_core::gotejo::projetar(&d, proj.bomba, &og).unwrap().comprimento_total_m;
+    assert!(menos < base - 50.0, "fita {menos} vs {base}");
 }

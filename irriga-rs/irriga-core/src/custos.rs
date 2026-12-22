@@ -19,6 +19,17 @@ pub struct Premissas {
     pub ciclo_dias_silagem: u32,
     pub cenario: String,
     pub filtro_perda_mca: f64,
+    /// valor da produção por m² por safra (R$/m²) – usado para cobrar a área deixada SEM irrigação.
+    /// 0 = não considera. [INFORMAR] ex.: 45 t/ha × R$ 0,30/kg ≈ R$ 1,35/m²
+    #[serde(default)]
+    pub valor_producao_r_m2: f64,
+    /// fração da produção perdida numa área não irrigada (0–1). [ESTIMATIVA] padrão 0,5
+    #[serde(default = "meia")]
+    pub perda_sem_irrigar_frac: f64,
+}
+
+fn meia() -> f64 {
+    0.5
 }
 
 impl Default for Premissas {
@@ -33,6 +44,8 @@ impl Default for Premissas {
             ciclo_dias_silagem: 100,
             cenario: "pessimista".into(),
             filtro_perda_mca: 3.0,
+            valor_producao_r_m2: 0.0,
+            perda_sem_irrigar_frac: 0.5,
         }
     }
 }
@@ -57,6 +70,9 @@ pub struct Opcao {
     /// observações (pontos fracos, avisos)
     #[serde(default)]
     pub obs: Vec<String>,
+    /// área sem irrigação adequada (m²): deixada de fora (`Projeto::fora`) + área com pouca água
+    #[serde(default)]
+    pub area_nao_irrigada_m2: f64,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -68,6 +84,8 @@ pub struct CustoOpcao {
     pub trabalho_r_safra: f64,
     /// reposição + combustível + trabalho (R$/safra)
     pub operacional_safra: f64,
+    /// produção perdida na área não irrigada (R$/safra)
+    pub perda_producao_r_safra: f64,
     /// compra + operacional × safras_horizonte
     pub total_horizonte: f64,
     /// total_horizonte / safras_horizonte
@@ -81,7 +99,9 @@ pub fn avaliar(op: &Opcao, pr: &Premissas) -> CustoOpcao {
     let combustivel_r_safra = op.combustivel_l_safra * pr.preco_gasolina_l;
     let trabalho_h_safra = op.trocas_safra * op.horas_por_troca + op.horas_fixas_safra;
     let trabalho_r_safra = trabalho_h_safra * pr.valor_hora_trabalho;
-    let operacional_safra = op.reposicao_por_safra + combustivel_r_safra + trabalho_r_safra;
+    let perda_producao_r_safra = op.area_nao_irrigada_m2 * pr.valor_producao_r_m2 * pr.perda_sem_irrigar_frac;
+    let operacional_safra =
+        op.reposicao_por_safra + combustivel_r_safra + trabalho_r_safra + perda_producao_r_safra;
     let safras = f64::from(pr.safras_horizonte);
     let total_horizonte = op.compra + operacional_safra * safras;
     CustoOpcao {
@@ -91,6 +111,7 @@ pub fn avaliar(op: &Opcao, pr: &Premissas) -> CustoOpcao {
         trabalho_h_safra,
         trabalho_r_safra,
         operacional_safra,
+        perda_producao_r_safra,
         total_horizonte,
         por_safra: total_horizonte / safras,
         horas_bomba_dia_pico: op.horas_bomba_dia_pico,
@@ -146,7 +167,16 @@ pub fn opcao_canhao(
         ));
     }
 
+    obs.push(format!(
+        "Uniformidade {:.0} %, área com pouca água {:.0} %, rotação do motor {:.0} %.",
+        r.metricas.cuc * 100.0,
+        r.metricas.seca * 100.0,
+        projeto.rotacao * 100.0
+    ));
     Opcao {
+        // área deixada de fora + área com pouca água (< ½ da média), que também perde produção
+        area_nao_irrigada_m2: (d.grade.n_dentro() as f64 - r.area_irrigada_m2).max(0.0)
+            + r.metricas.seca * r.area_irrigada_m2,
         nome: nome.into(),
         compra: r.materiais.total_sem_opcionais(),
         reposicao_por_safra: 0.0,
@@ -178,5 +208,6 @@ pub fn opcao_gotejo(
         horas_fixas_safra: d.geo.lavoura.area() / 10_000.0 * pr.horas_instalar_recolher_fita_por_ha,
         horas_bomba_dia_pico: r.horas_dia_pico,
         obs: r.avisos.clone(),
+        area_nao_irrigada_m2: 0.0,
     }
 }
