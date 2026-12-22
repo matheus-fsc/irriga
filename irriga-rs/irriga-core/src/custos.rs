@@ -26,6 +26,13 @@ pub struct Premissas {
     /// fração da produção perdida numa área não irrigada (0–1). [ESTIMATIVA] padrão 0,5
     #[serde(default = "meia")]
     pub perda_sem_irrigar_frac: f64,
+    /// horas para mudar UMA linha de aspersores pequenos de lugar (aspersores, hastes e canos). [ESTIMATIVA]
+    #[serde(default = "uma_hora")]
+    pub horas_por_mudanca_linha: f64,
+}
+
+fn uma_hora() -> f64 {
+    1.0
 }
 
 fn meia() -> f64 {
@@ -46,6 +53,7 @@ impl Default for Premissas {
             filtro_perda_mca: 3.0,
             valor_producao_r_m2: 0.0,
             perda_sem_irrigar_frac: 0.5,
+            horas_por_mudanca_linha: uma_hora(),
         }
     }
 }

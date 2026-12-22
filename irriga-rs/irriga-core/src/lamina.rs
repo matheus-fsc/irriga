@@ -110,9 +110,22 @@ pub fn carimbo(
         y += d * sen;
     }
 
+    let Some((pesos, soma, centro)) = padrao(g, x, y, r, ini, larg) else {
+        return 0.0;
+    };
+    // Normaliza o padrão inteiro, inclusive a parte que cai além da grade.
+    let t_rel = area_setor(r, larg) / q;
+    somar_padrao(mapa, g, &pesos, soma, centro, q * t_rel);
+    t_rel
+}
+
+/// Pesos do perfil triangular de UMA posição (lado 2n+1, centrado na célula (ci, ri)) e sua soma.
+type Padrao = (Vec<f64>, f64, (isize, isize, isize));
+
+fn padrao(g: &Grade, x: f64, y: f64, r: f64, ini: f64, larg: f64) -> Option<Padrao> {
     let n = (r * 1.05).ceil() as isize;
     if n < 0 {
-        return 0.0; // O intervalo de amostragem do Python fica vazio.
+        return None; // O intervalo de amostragem do Python fica vazio.
     }
     let ci = round_py(x - g.x0) as isize;
     let ri = round_py(y - g.y0) as isize;
@@ -141,11 +154,40 @@ pub fn carimbo(
         }
     }
     if soma == 0.0 {
-        return 0.0;
+        return None;
     }
+    Some((pesos, soma, (ci, ri, n)))
+}
 
-    // Normaliza o padrão inteiro, inclusive a parte que cai além da grade.
-    let t_rel = area_setor(r, larg) / q;
+/// Soma no mapa `volume` (m³ por m² de célula → mm·m² ×1000 conforme a escala do chamador) com o
+/// perfil triangular de uma posição: usado quando várias posições funcionam juntas por um mesmo tempo
+/// (aspersores pequenos em turno), em que a água de cada uma é vazão × tempo.
+#[allow(clippy::too_many_arguments)]
+pub fn carimbo_volume(
+    mapa: &mut Mapa,
+    g: &Grade,
+    x: f64,
+    y: f64,
+    r: f64,
+    ini: f64,
+    larg: f64,
+    volume: f64,
+) {
+    if let Some((pesos, soma, centro)) = padrao(g, x, y, r, ini, larg) {
+        somar_padrao(mapa, g, &pesos, soma, centro, volume);
+    }
+}
+
+/// Soma no mapa o padrão normalizado `pesos/soma` multiplicado por `volume`, com recorte na grade.
+fn somar_padrao(
+    mapa: &mut Mapa,
+    g: &Grade,
+    pesos: &[f64],
+    soma: f64,
+    (ci, ri, n): (isize, isize, isize),
+    volume: f64,
+) {
+    let lado = (2 * n + 1) as usize;
     let (c_base, r_base) = (ci - n, ri - n);
     let (c0, c1) = (c_base.max(0), (ci + n + 1).min(g.nx as isize));
     let (r0, r1) = (r_base.max(0), (ri + n + 1).min(g.ny as isize));
@@ -158,11 +200,10 @@ pub fn carimbo(
                 .iter_mut()
                 .zip(&pesos[origem..origem + largura])
             {
-                *valor += peso / soma * q * t_rel;
+                *valor += peso / soma * volume;
             }
         }
     }
-    t_rel
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize)]

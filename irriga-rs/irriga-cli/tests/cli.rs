@@ -521,7 +521,8 @@ fn comparar_com_gotejo_indisponivel_retorna_sucesso() {
     assert!(texto.contains("catálogo de emissores de gotejo está vazio"));
 
     let resposta = dir.json(&args);
-    assert_eq!(resposta["opcoes"].as_array().unwrap().len(), 3);
+    // 3 de canhão + 3 de aspersores pequenos (misto, linha móvel, malha fixa)
+    assert_eq!(resposta["opcoes"].as_array().unwrap().len(), 6);
     for (chave, valor) in cfg["custos"].as_object().unwrap() {
         assert_eq!(&resposta["premissas"][chave], valor, "premissa {chave}");
     }

@@ -4,6 +4,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
 use egui::{Context, DragValue, Grid, RichText, ScrollArea};
+use irriga_core::aspersao::{self, Arranjo, OpcoesAspersao};
 use irriga_core::custos::{self, CustoOpcao, Premissas};
 use irriga_core::gotejo::{self, OpcoesGotejo, ResultadoGotejo};
 use irriga_core::{simular, Dados, Materiais, Projeto};
@@ -82,7 +83,7 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
         }))
         .unwrap_or_else(|_| Err("o cálculo do gotejo falhou".into()))
     };
-    let (indisponivel, gotejo) = match gotejo {
+    let (mut indisponivel, gotejo) = match gotejo {
         Ok(g) => {
             let mut o = custos::opcao_gotejo(d, &g, pr, "Gotejo setorizado");
             o.area_nao_irrigada_m2 = area_fora;
@@ -90,8 +91,33 @@ pub fn montar(d: &Dados, projeto: &Projeto, par: &Parametros) -> Saida {
             listas.push(("Gotejo setorizado".to_string(), g.materiais.clone()));
             (None, Some(g))
         }
-        Err(e) => (Some(e), None),
+        Err(e) => (Some(format!("Gotejo: {e}")), None),
     };
+    // aspersores pequenos: misto (canhão do projeto + bordas), linha móvel e malha fixa
+    for arranjo in Arranjo::TODOS {
+        let mut op = OpcoesAspersao::padrao(d, arranjo);
+        op.premissas = pr.clone();
+        op.fora.clone_from(&projeto.fora);
+        op.azimute_graus = gotejo::azimute_do_plantio(d, projeto);
+        op.otimizar_bomba = par.otimizar_bomba;
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            aspersao::projetar(d, &p, &op)
+        }))
+        .unwrap_or_else(|_| Err("o cálculo falhou".into()));
+        match r {
+            Ok(r) => {
+                listas.push((r.nome.clone(), r.materiais.clone()));
+                opcoes.push(r.opcao);
+            }
+            Err(e) => {
+                let msg = format!("{}: {e}", arranjo.nome());
+                indisponivel = Some(match indisponivel {
+                    Some(m) => format!("{m} · {msg}"),
+                    None => msg,
+                });
+            }
+        }
+    }
     Saida {
         custos: custos::comparar(&opcoes, pr),
         listas,
@@ -323,16 +349,19 @@ fn tabela(ui: &mut egui::Ui, s: &Saida) {
             .strong(),
     );
     ui.label(tema::suave(
-        "Na ordem da tabela (mais barata primeiro). Itens em cinza são opcionais.",
+        "Na ordem da tabela (mais barata primeiro). Clique para abrir. Itens em cinza são opcionais.",
     ));
-    ui.columns(s.custos.len().max(1), |cols| {
-        for (col, c) in cols.iter_mut().zip(&s.custos) {
-            col.label(RichText::new(&c.nome).strong());
-            if let Some((_, m)) = s.listas.iter().find(|(n, _)| *n == c.nome) {
-                crate::painel_dir::compras(col, m);
-            }
-        }
-    });
+    for (i, c) in s.custos.iter().enumerate() {
+        let Some((_, m)) = s.listas.iter().find(|(n, _)| *n == c.nome) else {
+            continue;
+        };
+        egui::CollapsingHeader::new(
+            RichText::new(format!("{} · compra {}", c.nome, reais(c.compra))).strong(),
+        )
+        .id_salt(("lista_compra", &c.nome))
+        .default_open(i == 0)
+        .show(ui, |ui| crate::painel_dir::compras(ui, m));
+    }
 }
 
 #[cfg(test)]

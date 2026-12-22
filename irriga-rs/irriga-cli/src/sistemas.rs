@@ -1,7 +1,8 @@
 use std::panic;
 
 use clap::Args;
-use irriga_core::custos::{self, CustoOpcao};
+use irriga_core::aspersao::{self, Arranjo, OpcoesAspersao, ResultadoAspersao};
+use irriga_core::custos::{self, CustoOpcao, Premissas};
 use irriga_core::geo::Pt;
 use irriga_core::gotejo::{self, OpcoesGotejo, ResultadoGotejo};
 use irriga_core::{simular, Dados};
@@ -109,6 +110,7 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
         return Err("O horizonte da comparação precisa ter pelo menos uma safra. Confira config.json ou use --safras.".into());
     }
 
+    let projeto_original = projeto.clone();
     let resultado = simular(&dados, &projeto, false);
     let canhao = custos::opcao_canhao(
         &dados,
@@ -154,6 +156,14 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
         Err(motivo) => Some(motivo),
     };
 
+    let mut indisponiveis_asp = Vec::new();
+    for arranjo in Arranjo::TODOS {
+        match projetar_aspersao(&dados, &projeto_original, arranjo, &premissas) {
+            Ok(r) => opcoes.push(r.opcao),
+            Err(motivo) => indisponiveis_asp.push((arranjo.nome(), motivo)),
+        }
+    }
+
     let custos = custos::comparar(&opcoes, &premissas);
     let linhas: Vec<_> = custos
         .iter()
@@ -171,6 +181,11 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
     let indisponiveis: Vec<_> = indisponivel
         .iter()
         .map(|motivo| json!({"nome": NOME_GOTEJO, "motivo": motivo}))
+        .chain(
+            indisponiveis_asp
+                .iter()
+                .map(|(nome, motivo)| json!({"nome": nome, "motivo": motivo})),
+        )
         .collect();
     let resposta = json!({
         "premissas": premissas,
@@ -188,7 +203,7 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
             premissas.preco_gasolina_l, premissas.valor_hora_trabalho
         );
         println!(
-            "{:<23}  {:>12}  {:>18}  {:>16}  {:>18}  {:>12}  {:>12}",
+            "{:<34}  {:>12}  {:>18}  {:>16}  {:>18}  {:>12}  {:>12}",
             "Sistema",
             "Compra R$",
             "Gasolina R$/safra",
@@ -200,7 +215,7 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
         for linha in &linhas {
             let c = linha.custo;
             println!(
-                "{:<23}  {:>12.2}  {:>18.2}  {:>16.2}  {:>18.2}  {:>12.2}  {:>12.2}",
+                "{:<34}  {:>12.2}  {:>18.2}  {:>16.2}  {:>18.2}  {:>12.2}  {:>12.2}",
                 c.nome,
                 c.compra,
                 c.combustivel_r_safra,
@@ -217,6 +232,9 @@ pub fn comparar(args: Comparacao, json: bool) -> Result<(), String> {
         }
         if let Some(motivo) = indisponivel {
             println!("{NOME_GOTEJO} indisponível · {motivo}");
+        }
+        for (nome, motivo) in &indisponiveis_asp {
+            println!("{nome} indisponível · {motivo}");
         }
     })
 }
@@ -361,5 +379,97 @@ fn projetar_gotejo(dados: &Dados, bomba: Pt, op: &OpcoesGotejo) -> Result<Result
             detalhe
         };
         Err(format!("O cálculo do gotejo foi interrompido ({detalhe})."))
+    })
+}
+
+#[derive(Args)]
+pub struct Aspersores {
+    #[command(flatten)]
+    entrada: EntradaSimulacao,
+    #[arg(long, value_parser = ["misto", "movel", "fixo"], default_value = "misto",
+        help = "misto = canhão + aspersores nas bordas; movel = linha que muda de lugar; fixo = malha fixa")]
+    arranjo: String,
+}
+
+/// Projeta aspersores pequenos com as premissas dadas, as áreas fora e a direção de plantio do projeto.
+pub fn projetar_aspersao(
+    dados: &Dados,
+    projeto: &irriga_core::Projeto,
+    arranjo: Arranjo,
+    premissas: &Premissas,
+) -> Result<ResultadoAspersao, String> {
+    let mut op = OpcoesAspersao::padrao(dados, arranjo);
+    op.premissas = premissas.clone();
+    op.fora.clone_from(&projeto.fora);
+    op.azimute_graus = gotejo::azimute_do_plantio(dados, projeto);
+    aspersao::projetar(dados, projeto, &op)
+}
+
+pub fn aspersores(args: Aspersores, json: bool) -> Result<(), String> {
+    let (dados, projeto) = args.entrada.carregar()?;
+    let arranjo = match args.arranjo.as_str() {
+        "movel" => Arranjo::LinhaMovel,
+        "fixo" => Arranjo::MalhaFixa,
+        _ => Arranjo::Misto,
+    };
+    let premissas = dados.cfg.custos.clone().unwrap_or_default();
+    let r = projetar_aspersao(&dados, &projeto, arranjo, &premissas)?;
+    let resposta = json!({
+        "arranjo": r.nome,
+        "modelo": r.modelo,
+        "espacamento_m": r.espacamento_m,
+        "azimute_graus": r.azimute_graus,
+        "bomba": r.bomba,
+        "linha_principal_mm": r.principal,
+        "aspersores": r.aspersores,
+        "aspersores_comprados": r.aspersores_comprados,
+        "turnos": r.turnos,
+        "metricas": r.metricas,
+        "horas_por_rega": r.horas_por_rega,
+        "gasolina_l_por_rega": r.gasolina_l_por_rega,
+        "custo": r.custo,
+        "compra": resumo_compra(&r.materiais),
+        "avisos": r.avisos,
+    });
+    emitir(json, &resposta, || {
+        println!("{} · {}", r.nome, r.modelo);
+        println!(
+            "{} aspersores ({} comprados), espaçamento {:.1} m, linhas a {:.0}°, principal {} mm",
+            r.aspersores.len(),
+            r.aspersores_comprados,
+            r.espacamento_m,
+            r.azimute_graus,
+            r.principal
+        );
+        println!(
+            "Uniformidade CUC {:.0} % · DU {:.0} % · pouca água {:.1} % · água fora {:.1} %",
+            r.metricas.cuc * 100.0,
+            r.metricas.du * 100.0,
+            r.metricas.seca * 100.0,
+            r.metricas.fora * 100.0
+        );
+        println!(
+            "Por rega: {:.1} h de bomba · {:.1} L de gasolina",
+            r.horas_por_rega, r.gasolina_l_por_rega
+        );
+        for (i, t) in r.turnos.iter().enumerate() {
+            println!(
+                "  turno {}: {} aspersores · {:.1} m³/h · {:.0} mca na bomba · rotação {:.0} % · {:.1} h",
+                i + 1,
+                t.n_aspersores,
+                t.q_m3h,
+                t.h_bomba_mca,
+                t.rotacao * 100.0,
+                t.horas_por_rega
+            );
+        }
+        println!(
+            "Compra R$ {:.2} · R$ {:.2}/safra em {} safras",
+            r.custo.compra, r.custo.por_safra, premissas.safras_horizonte
+        );
+        imprimir_itens(&r.materiais);
+        for a in &r.avisos {
+            println!("Aviso · {a}");
+        }
     })
 }

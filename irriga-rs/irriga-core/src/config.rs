@@ -14,6 +14,9 @@ pub struct Config {
     pub relevo: Relevo,
     #[serde(rename = "aspersor_A")]
     pub aspersor_a: AspersorA,
+    /// aspersores pequenos (só a altura da haste é usada)
+    #[serde(rename = "aspersor_B", default)]
+    pub aspersor_b: AspersorB,
     pub layout: Layout,
     pub movel: Movel,
     pub precos: Precos,
@@ -131,8 +134,25 @@ fn exp_padrao() -> f64 {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct AspersorB {
+    /// haste acima do milho (m)
+    pub altura_tubo_subida_m: f64,
+}
+
+impl Default for AspersorB {
+    fn default() -> Self {
+        AspersorB {
+            altura_tubo_subida_m: 2.5,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct Layout {
     pub vento_desloc_frac_raio: f64,
+    /// espaçamento entre posições em fração do DIÂMETRO molhado [ENUNCIADO 55–65 %]
+    #[serde(default)]
+    pub espacamento_frac_diametro: Vec<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
