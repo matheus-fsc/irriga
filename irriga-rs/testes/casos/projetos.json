@@ -1,0 +1,2271 @@
+{
+ "nota": "Referência: scripts/simulador.py (simular, rede, materiais). Tolerâncias sugeridas: P ±0,05 mca, Q ±0,02, R ±0,05 m, t_h ±0,02 h, setor exato, L ±0,01 m, CUC/DU/seca/fora ±0,005 (fração), materiais exatos. O mapa em Python é float32.",
+ "casos": [
+  {
+   "nome": "atual",
+   "vento": false,
+   "projeto": {
+    "nome": "Sítio de exemplo (fictício)",
+    "protegido": true,
+    "bomba": [
+     450207.06,
+     7780062.71
+    ],
+    "P_alvo": 25,
+    "fixo_por_posicao": false,
+    "catalogo": [
+     {
+      "nome": "Phelps 619 (20.000 L/h, 30 m)",
+      "vazao_m3h": 20.0,
+      "pressao_nominal_mca": 35,
+      "raio_m": 30.0,
+      "preco": 435.0,
+      "ja_tem": 1,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Phelps 9.000 L/h (25 m)",
+      "vazao_m3h": 9.0,
+      "pressao_nominal_mca": 30,
+      "raio_m": 25.0,
+      "preco": 268.89,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Plona KL2500 (42,5 m)",
+      "vazao_m3h": 49.3,
+      "pressao_nominal_mca": 50,
+      "raio_m": 42.5,
+      "preco": 1310.0,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+     },
+     {
+      "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+      "vazao_m3h": 2.259,
+      "pressao_nominal_mca": 30,
+      "raio_m": 15.75,
+      "preco": 25.5,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+      "vazao_m3h": 1.029,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 13.0,
+      "preco": 36.16,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+      "vazao_m3h": 1.738,
+      "pressao_nominal_mca": 40.8,
+      "raio_m": 14.5,
+      "preco": 49.73,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+      "vazao_m3h": 0.809,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 12.0,
+      "preco": 39.9,
+      "ja_tem": 0,
+      "angulo_min": 40,
+      "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+     }
+    ],
+    "canhoes": [
+     {
+      "x": 450034.0,
+      "y": 7780040.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450012.0,
+      "y": 7780074.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450033.0,
+      "y": 7780109.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450073.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450140.0,
+      "y": 7780081.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450160.0,
+      "y": 7780042.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450103.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450062.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450054.0,
+      "y": 7780076.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450096.0,
+      "y": 7780082.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780047.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450079.0,
+      "y": 7780045.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     }
+    ]
+   },
+   "esperado": {
+    "canhoes": [
+     {
+      "Q_m3h": 18.051748801771453,
+      "H_mca": 41.919386150519756,
+      "P_mca": 28.513243045197495,
+      "R_m": 28.210762596627788,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.800026736323707
+     },
+     {
+      "Q_m3h": 17.74031986947471,
+      "H_mca": 42.40103306482126,
+      "P_mca": 27.537908043736927,
+      "R_m": 27.91773143166126,
+      "setor_ini": 255.0,
+      "setor_larg": 180.0,
+      "t_h": 1.8934118442501509
+     },
+     {
+      "Q_m3h": 17.996643923453163,
+      "H_mca": 42.005220076833666,
+      "P_mca": 28.339429344411823,
+      "R_m": 28.159061198678387,
+      "setor_ini": 220.0,
+      "setor_larg": 180.0,
+      "t_h": 1.8988519506791393
+     },
+     {
+      "Q_m3h": 17.923293138135975,
+      "H_mca": 42.119067540686025,
+      "P_mca": 28.108888230110814,
+      "R_m": 28.09014247658118,
+      "setor_ini": 167.5,
+      "setor_larg": 215.0,
+      "t_h": 2.2662212975753935
+     },
+     {
+      "Q_m3h": 18.493698572948446,
+      "H_mca": 41.2214925410523,
+      "P_mca": 29.9264776043691,
+      "R_m": 28.62315630838019,
+      "setor_ini": 162.5,
+      "setor_larg": 180.0,
+      "t_h": 1.909226946308858
+     },
+     {
+      "Q_m3h": 18.84900798648573,
+      "H_mca": 40.648174601714686,
+      "P_mca": 31.087446431527745,
+      "R_m": 28.95185242470296,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.8330147954900267
+     },
+     {
+      "Q_m3h": 19.431199944760394,
+      "H_mca": 39.68518074658769,
+      "P_mca": 33.03750898815993,
+      "R_m": 29.485128830854343,
+      "setor_ini": 67.5,
+      "setor_larg": 190.0,
+      "t_h": 2.0353252491819394
+     },
+     {
+      "Q_m3h": 17.453964352855536,
+      "H_mca": 42.83650554681937,
+      "P_mca": 26.65607626769078,
+      "R_m": 27.64647134957771,
+      "setor_ini": 357.5,
+      "setor_larg": 195.0,
+      "t_h": 2.044531111044357
+     },
+     {
+      "Q_m3h": 18.392765845361282,
+      "H_mca": 41.38236513520975,
+      "P_mca": 29.60071060120024,
+      "R_m": 28.529324084994684,
+      "setor_ini": 347.5,
+      "setor_larg": 180.0,
+      "t_h": 1.9071383911059228
+     },
+     {
+      "Q_m3h": 18.301073319105022,
+      "H_mca": 41.527746960377755,
+      "P_mca": 29.306312405235047,
+      "R_m": 28.44390332399425,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.810466151574334
+     },
+     {
+      "Q_m3h": 18.22653958272214,
+      "H_mca": 41.64538755479161,
+      "P_mca": 29.068090201546987,
+      "R_m": 28.374341485612753,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.807357349438028
+     },
+     {
+      "Q_m3h": 18.996833931921188,
+      "H_mca": 40.40643274037688,
+      "P_mca": 31.576973700736822,
+      "R_m": 29.087874852239015,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.8390082126484453
+     },
+     {
+      "Q_m3h": 18.617558660030973,
+      "H_mca": 41.02287386902556,
+      "P_mca": 30.32868041522325,
+      "R_m": 28.73802351808964,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.823555003881334
+     }
+    ],
+    "trechos": [
+     {
+      "i": 9,
+      "j": 1,
+      "L_m": 42.32685317856738,
+      "L75_m": 42.32685317856738
+     },
+     {
+      "i": 1,
+      "j": 2,
+      "L_m": 42.52175913576483,
+      "L75_m": 42.52175913576483
+     },
+     {
+      "i": 10,
+      "j": 3,
+      "L_m": 41.07097515277668,
+      "L75_m": 41.07097515277668
+     },
+     {
+      "i": 11,
+      "j": 4,
+      "L_m": 42.23558925834941,
+      "L75_m": 42.23558925834941
+     },
+     {
+      "i": 6,
+      "j": 5,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 12,
+      "j": 6,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 0,
+      "j": 7,
+      "L_m": 53.98621434447926,
+      "L75_m": 53.98621434447926
+     },
+     {
+      "i": 12,
+      "j": 8,
+      "L_m": 41.365202767543636,
+      "L75_m": 0.0
+     },
+     {
+      "i": 13,
+      "j": 9,
+      "L_m": 39.913813398371246,
+      "L75_m": 39.913813398371246
+     },
+     {
+      "i": 13,
+      "j": 10,
+      "L_m": 41.815846278653744,
+      "L75_m": 41.815846278653744
+     },
+     {
+      "i": 5,
+      "j": 11,
+      "L_m": 42.23558925834941,
+      "L75_m": 42.23558925834941
+     },
+     {
+      "i": 7,
+      "j": 12,
+      "L_m": 43.36894049893311,
+      "L75_m": 43.36894049893311
+     },
+     {
+      "i": 12,
+      "j": 13,
+      "L_m": 42.052467228451654,
+      "L75_m": 42.052467228451654
+     }
+    ],
+    "metricas": {
+     "cuc": 0.7768613696098328,
+     "du": 0.6122069954872131,
+     "seca": 0.06270010672358592,
+     "fora": 0.016460487619042397
+    },
+    "lamina": {
+     "media_dentro_mm": 44.4857177734375,
+     "max_mm": 80.99775695800781,
+     "soma_total": 678091.5
+    },
+    "cano_50_m": 41.365202767543565,
+    "cano_75_m": 515.4492607839867,
+    "materiais": [
+     {
+      "item": "Cano 75 mm PN40 (barra 6 m)",
+      "quantidade": 86,
+      "preco_unit": 113.0,
+      "total": 9718.0,
+      "obs": "só onde a pressão pede"
+     },
+     {
+      "item": "Redução 75→50 mm",
+      "quantidade": 1,
+      "preco_unit": 15.0,
+      "total": 15.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Hidrante (tê 50 + registro + adaptador)",
+      "quantidade": 13,
+      "preco_unit": 85.0,
+      "total": 1105.0,
+      "obs": "1 por posição · ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de pé com crivo 2½\"",
+      "quantidade": 1,
+      "preco_unit": 285.0,
+      "total": 285.0,
+      "obs": "Mercado Livre 21/12"
+     },
+     {
+      "item": "Manômetro 0-10 bar",
+      "quantidade": 1,
+      "preco_unit": 45.0,
+      "total": 45.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de alívio 2\" (opcional)",
+      "quantidade": 1,
+      "preco_unit": 895.0,
+      "total": 895.0,
+      "obs": "opcional se fechar registro devagar"
+     }
+    ],
+    "total_R": 12063.0,
+    "total_sem_opcionais_R": 11168.0
+   }
+  },
+  {
+   "nome": "atual com vento",
+   "vento": true,
+   "projeto": {
+    "nome": "Sítio de exemplo (fictício)",
+    "protegido": true,
+    "bomba": [
+     450207.06,
+     7780062.71
+    ],
+    "P_alvo": 25,
+    "fixo_por_posicao": false,
+    "catalogo": [
+     {
+      "nome": "Phelps 619 (20.000 L/h, 30 m)",
+      "vazao_m3h": 20.0,
+      "pressao_nominal_mca": 35,
+      "raio_m": 30.0,
+      "preco": 435.0,
+      "ja_tem": 1,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Phelps 9.000 L/h (25 m)",
+      "vazao_m3h": 9.0,
+      "pressao_nominal_mca": 30,
+      "raio_m": 25.0,
+      "preco": 268.89,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Plona KL2500 (42,5 m)",
+      "vazao_m3h": 49.3,
+      "pressao_nominal_mca": 50,
+      "raio_m": 42.5,
+      "preco": 1310.0,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+     },
+     {
+      "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+      "vazao_m3h": 2.259,
+      "pressao_nominal_mca": 30,
+      "raio_m": 15.75,
+      "preco": 25.5,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+      "vazao_m3h": 1.029,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 13.0,
+      "preco": 36.16,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+      "vazao_m3h": 1.738,
+      "pressao_nominal_mca": 40.8,
+      "raio_m": 14.5,
+      "preco": 49.73,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+      "vazao_m3h": 0.809,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 12.0,
+      "preco": 39.9,
+      "ja_tem": 0,
+      "angulo_min": 40,
+      "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+     }
+    ],
+    "canhoes": [
+     {
+      "x": 450034.0,
+      "y": 7780040.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450012.0,
+      "y": 7780074.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450033.0,
+      "y": 7780109.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450073.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450140.0,
+      "y": 7780081.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450160.0,
+      "y": 7780042.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450103.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450062.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450054.0,
+      "y": 7780076.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450096.0,
+      "y": 7780082.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780047.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450079.0,
+      "y": 7780045.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     }
+    ]
+   },
+   "esperado": {
+    "canhoes": [
+     {
+      "Q_m3h": 18.051748801771453,
+      "H_mca": 41.919386150519756,
+      "P_mca": 28.513243045197495,
+      "R_m": 28.210762596627788,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.836269509273833
+     },
+     {
+      "Q_m3h": 17.74031986947471,
+      "H_mca": 42.40103306482126,
+      "P_mca": 27.537908043736927,
+      "R_m": 27.91773143166126,
+      "setor_ini": 255.0,
+      "setor_larg": 180.0,
+      "t_h": 1.9114702686597187
+     },
+     {
+      "Q_m3h": 17.996643923453163,
+      "H_mca": 42.005220076833666,
+      "P_mca": 28.339429344411823,
+      "R_m": 28.159061198678387,
+      "setor_ini": 220.0,
+      "setor_larg": 180.0,
+      "t_h": 1.916962260129474
+     },
+     {
+      "Q_m3h": 17.923293138135975,
+      "H_mca": 42.119067540686025,
+      "P_mca": 28.108888230110814,
+      "R_m": 28.09014247658118,
+      "setor_ini": 167.5,
+      "setor_larg": 215.0,
+      "t_h": 2.2878353939073124
+     },
+     {
+      "Q_m3h": 18.493698572948446,
+      "H_mca": 41.2214925410523,
+      "P_mca": 29.9264776043691,
+      "R_m": 28.62315630838019,
+      "setor_ini": 162.5,
+      "setor_larg": 180.0,
+      "t_h": 1.9274362073290259
+     },
+     {
+      "Q_m3h": 18.84900798648573,
+      "H_mca": 40.648174601714686,
+      "P_mca": 31.087446431527745,
+      "R_m": 28.95185242470296,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.8695721922102972
+     },
+     {
+      "Q_m3h": 19.431199944760394,
+      "H_mca": 39.68518074658769,
+      "P_mca": 33.03750898815993,
+      "R_m": 29.485128830854343,
+      "setor_ini": 67.5,
+      "setor_larg": 190.0,
+      "t_h": 2.0547371733614845
+     },
+     {
+      "Q_m3h": 17.453964352855536,
+      "H_mca": 42.83650554681937,
+      "P_mca": 26.65607626769078,
+      "R_m": 27.64647134957771,
+      "setor_ini": 357.5,
+      "setor_larg": 195.0,
+      "t_h": 2.064030836174906
+     },
+     {
+      "Q_m3h": 18.392765845361282,
+      "H_mca": 41.38236513520975,
+      "P_mca": 29.60071060120024,
+      "R_m": 28.529324084994684,
+      "setor_ini": 347.5,
+      "setor_larg": 180.0,
+      "t_h": 1.9253277325209757
+     },
+     {
+      "Q_m3h": 18.301073319105022,
+      "H_mca": 41.527746960377755,
+      "P_mca": 29.306312405235047,
+      "R_m": 28.44390332399425,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.846808490496732
+     },
+     {
+      "Q_m3h": 18.22653958272214,
+      "H_mca": 41.64538755479161,
+      "P_mca": 29.068090201546987,
+      "R_m": 28.374341485612753,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.843670038145364
+     },
+     {
+      "Q_m3h": 18.996833931921188,
+      "H_mca": 40.40643274037688,
+      "P_mca": 31.576973700736822,
+      "R_m": 29.087874852239015,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.875622771613179
+     },
+     {
+      "Q_m3h": 18.617558660030973,
+      "H_mca": 41.02287386902556,
+      "P_mca": 30.32868041522325,
+      "R_m": 28.73802351808964,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.8600221777944457
+     }
+    ],
+    "trechos": [
+     {
+      "i": 9,
+      "j": 1,
+      "L_m": 42.32685317856738,
+      "L75_m": 42.32685317856738
+     },
+     {
+      "i": 1,
+      "j": 2,
+      "L_m": 42.52175913576483,
+      "L75_m": 42.52175913576483
+     },
+     {
+      "i": 10,
+      "j": 3,
+      "L_m": 41.07097515277668,
+      "L75_m": 41.07097515277668
+     },
+     {
+      "i": 11,
+      "j": 4,
+      "L_m": 42.23558925834941,
+      "L75_m": 42.23558925834941
+     },
+     {
+      "i": 6,
+      "j": 5,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 12,
+      "j": 6,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 0,
+      "j": 7,
+      "L_m": 53.98621434447926,
+      "L75_m": 53.98621434447926
+     },
+     {
+      "i": 12,
+      "j": 8,
+      "L_m": 41.365202767543636,
+      "L75_m": 0.0
+     },
+     {
+      "i": 13,
+      "j": 9,
+      "L_m": 39.913813398371246,
+      "L75_m": 39.913813398371246
+     },
+     {
+      "i": 13,
+      "j": 10,
+      "L_m": 41.815846278653744,
+      "L75_m": 41.815846278653744
+     },
+     {
+      "i": 5,
+      "j": 11,
+      "L_m": 42.23558925834941,
+      "L75_m": 42.23558925834941
+     },
+     {
+      "i": 7,
+      "j": 12,
+      "L_m": 43.36894049893311,
+      "L75_m": 43.36894049893311
+     },
+     {
+      "i": 12,
+      "j": 13,
+      "L_m": 42.052467228451654,
+      "L75_m": 42.052467228451654
+     }
+    ],
+    "metricas": {
+     "cuc": 0.7673026919364929,
+     "du": 0.5877062082290649,
+     "seca": 0.07137139807897545,
+     "fora": 0.025752339512109756
+    },
+    "lamina": {
+     "media_dentro_mm": 44.4857177734375,
+     "max_mm": 81.97409057617188,
+     "soma_total": 684558.875
+    },
+    "cano_50_m": 41.365202767543565,
+    "cano_75_m": 515.4492607839867,
+    "materiais": [
+     {
+      "item": "Cano 75 mm PN40 (barra 6 m)",
+      "quantidade": 86,
+      "preco_unit": 113.0,
+      "total": 9718.0,
+      "obs": "só onde a pressão pede"
+     },
+     {
+      "item": "Redução 75→50 mm",
+      "quantidade": 1,
+      "preco_unit": 15.0,
+      "total": 15.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Hidrante (tê 50 + registro + adaptador)",
+      "quantidade": 13,
+      "preco_unit": 85.0,
+      "total": 1105.0,
+      "obs": "1 por posição · ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de pé com crivo 2½\"",
+      "quantidade": 1,
+      "preco_unit": 285.0,
+      "total": 285.0,
+      "obs": "Mercado Livre 21/12"
+     },
+     {
+      "item": "Manômetro 0-10 bar",
+      "quantidade": 1,
+      "preco_unit": 45.0,
+      "total": 45.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de alívio 2\" (opcional)",
+      "quantidade": 1,
+      "preco_unit": 895.0,
+      "total": 895.0,
+      "obs": "opcional se fechar registro devagar"
+     }
+    ],
+    "total_R": 12063.0,
+    "total_sem_opcionais_R": 11168.0
+   }
+  },
+  {
+   "nome": "P20 fixo",
+   "vento": false,
+   "projeto": {
+    "nome": "teste P20 fixo",
+    "protegido": true,
+    "bomba": [
+     450207.06,
+     7780062.71
+    ],
+    "P_alvo": 20.0,
+    "fixo_por_posicao": true,
+    "catalogo": [
+     {
+      "nome": "Phelps 619 (20.000 L/h, 30 m)",
+      "vazao_m3h": 20.0,
+      "pressao_nominal_mca": 35,
+      "raio_m": 30.0,
+      "preco": 435.0,
+      "ja_tem": 1,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Phelps 9.000 L/h (25 m)",
+      "vazao_m3h": 9.0,
+      "pressao_nominal_mca": 30,
+      "raio_m": 25.0,
+      "preco": 268.89,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Plona KL2500 (42,5 m)",
+      "vazao_m3h": 49.3,
+      "pressao_nominal_mca": 50,
+      "raio_m": 42.5,
+      "preco": 1310.0,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+     },
+     {
+      "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+      "vazao_m3h": 2.259,
+      "pressao_nominal_mca": 30,
+      "raio_m": 15.75,
+      "preco": 25.5,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+      "vazao_m3h": 1.029,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 13.0,
+      "preco": 36.16,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+      "vazao_m3h": 1.738,
+      "pressao_nominal_mca": 40.8,
+      "raio_m": 14.5,
+      "preco": 49.73,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+      "vazao_m3h": 0.809,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 12.0,
+      "preco": 39.9,
+      "ja_tem": 0,
+      "angulo_min": 40,
+      "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+     }
+    ],
+    "canhoes": [
+     {
+      "x": 450034.0,
+      "y": 7780040.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450012.0,
+      "y": 7780074.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450033.0,
+      "y": 7780109.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450073.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450140.0,
+      "y": 7780081.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450160.0,
+      "y": 7780042.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450103.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450062.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450054.0,
+      "y": 7780076.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450096.0,
+      "y": 7780082.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780047.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450079.0,
+      "y": 7780045.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     }
+    ]
+   },
+   "esperado": {
+    "canhoes": [
+     {
+      "Q_m3h": 16.81616126969181,
+      "H_mca": 43.780969389271725,
+      "P_mca": 24.743536986724756,
+      "R_m": 27.035809367038524,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.925443727472825
+     },
+     {
+      "Q_m3h": 15.546791409291252,
+      "H_mca": 45.556055173653796,
+      "P_mca": 21.148988273351076,
+      "R_m": 25.792160361302685,
+      "setor_ini": 255.0,
+      "setor_larg": 180.0,
+      "t_h": 1.9321531260140699
+     },
+     {
+      "Q_m3h": 15.77861302174971,
+      "H_mca": 45.24226912203144,
+      "P_mca": 21.784405027886333,
+      "R_m": 26.02223247028593,
+      "setor_ini": 222.5,
+      "setor_larg": 180.0,
+      "t_h": 1.937881213747529
+     },
+     {
+      "Q_m3h": 15.719274031722911,
+      "H_mca": 45.32303066301983,
+      "P_mca": 21.620862907384847,
+      "R_m": 25.96347078654245,
+      "setor_ini": 167.5,
+      "setor_larg": 215.0,
+      "t_h": 2.3129478422974135
+     },
+     {
+      "Q_m3h": 18.493698572948446,
+      "H_mca": 41.2214925410523,
+      "P_mca": 29.9264776043691,
+      "R_m": 28.62315630838019,
+      "setor_ini": 162.5,
+      "setor_larg": 180.0,
+      "t_h": 2.000405972634395
+     },
+     {
+      "Q_m3h": 18.84900798648573,
+      "H_mca": 40.648174601714686,
+      "P_mca": 31.087446431527745,
+      "R_m": 28.95185242470296,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 4.016068233751955
+     },
+     {
+      "Q_m3h": 19.431199944760394,
+      "H_mca": 39.68518074658769,
+      "P_mca": 33.03750898815993,
+      "R_m": 29.485128830854343,
+      "setor_ini": 67.5,
+      "setor_larg": 190.0,
+      "t_h": 2.1325263571146413
+     },
+     {
+      "Q_m3h": 17.453964352855536,
+      "H_mca": 42.83650554681937,
+      "P_mca": 26.65607626769078,
+      "R_m": 27.64647134957771,
+      "setor_ini": 357.5,
+      "setor_larg": 195.0,
+      "t_h": 2.1421718636839
+     },
+     {
+      "Q_m3h": 18.392765845361282,
+      "H_mca": 41.38236513520975,
+      "P_mca": 29.60071060120024,
+      "R_m": 28.529324084994684,
+      "setor_ini": 347.5,
+      "setor_larg": 180.0,
+      "t_h": 1.9982176742185334
+     },
+     {
+      "Q_m3h": 17.04043649626712,
+      "H_mca": 43.45286832170873,
+      "P_mca": 25.40794164853984,
+      "R_m": 27.251579964047664,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.9358589511728987
+     },
+     {
+      "Q_m3h": 16.98393457583787,
+      "H_mca": 43.535936816454395,
+      "P_mca": 25.23972794667985,
+      "R_m": 27.197328209965246,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.9332454133645265
+     },
+     {
+      "Q_m3h": 18.996833931921188,
+      "H_mca": 40.40643274037688,
+      "P_mca": 31.576973700736822,
+      "R_m": 29.087874852239015,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 4.022347878769207
+     },
+     {
+      "Q_m3h": 18.617558660030973,
+      "H_mca": 41.02287386902556,
+      "P_mca": 30.32868041522325,
+      "R_m": 28.73802351808964,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 4.006156670503547
+     }
+    ],
+    "trechos": [
+     {
+      "i": 9,
+      "j": 1,
+      "L_m": 42.32685317856738,
+      "L75_m": 0.0
+     },
+     {
+      "i": 1,
+      "j": 2,
+      "L_m": 42.52175913576483,
+      "L75_m": 0.0
+     },
+     {
+      "i": 10,
+      "j": 3,
+      "L_m": 41.07097515277668,
+      "L75_m": 0.0
+     },
+     {
+      "i": 11,
+      "j": 4,
+      "L_m": 42.23558925834941,
+      "L75_m": 0.0
+     },
+     {
+      "i": 6,
+      "j": 5,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 12,
+      "j": 6,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 0,
+      "j": 7,
+      "L_m": 53.98621434447926,
+      "L75_m": 53.98621434447926
+     },
+     {
+      "i": 12,
+      "j": 8,
+      "L_m": 41.365202767543636,
+      "L75_m": 0.0
+     },
+     {
+      "i": 13,
+      "j": 9,
+      "L_m": 39.913813398371246,
+      "L75_m": 39.913813398371246
+     },
+     {
+      "i": 13,
+      "j": 10,
+      "L_m": 41.815846278653744,
+      "L75_m": 0.0
+     },
+     {
+      "i": 5,
+      "j": 11,
+      "L_m": 42.23558925834941,
+      "L75_m": 0.0
+     },
+     {
+      "i": 7,
+      "j": 12,
+      "L_m": 43.36894049893311,
+      "L75_m": 43.36894049893311
+     },
+     {
+      "i": 12,
+      "j": 13,
+      "L_m": 42.052467228451654,
+      "L75_m": 42.052467228451654
+     }
+    ],
+    "metricas": {
+     "cuc": 0.7391537427902222,
+     "du": 0.5613738894462585,
+     "seca": 0.06456776947705443,
+     "fora": 0.013600681908428669
+    },
+    "lamina": {
+     "media_dentro_mm": 44.485713958740234,
+     "max_mm": 84.865966796875,
+     "soma_total": 676125.5
+    },
+    "cano_50_m": 293.57181503000504,
+    "cano_75_m": 263.2426485215252,
+    "materiais": [
+     {
+      "item": "Canhão Phelps 619 (20.000 L/h, 30 m)",
+      "quantidade": 12,
+      "preco_unit": 435.0,
+      "total": 5220.0,
+      "obs": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "item": "Tripé para canhão",
+      "quantidade": 12,
+      "preco_unit": 60.0,
+      "total": 720.0,
+      "obs": "1 por posição (1 já existe, A CONFIRMAR)"
+     },
+     {
+      "item": "Cano 50 mm rosca (barra 6 m)",
+      "quantidade": 21,
+      "preco_unit": 50.0,
+      "total": 1050.0,
+      "obs": "usa os 168 m que já existem"
+     },
+     {
+      "item": "Cano 75 mm PN40 (barra 6 m)",
+      "quantidade": 44,
+      "preco_unit": 113.0,
+      "total": 4972.0,
+      "obs": "só onde a pressão pede"
+     },
+     {
+      "item": "Redução 75→50 mm",
+      "quantidade": 1,
+      "preco_unit": 15.0,
+      "total": 15.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Hidrante (tê 50 + registro + adaptador)",
+      "quantidade": 13,
+      "preco_unit": 85.0,
+      "total": 1105.0,
+      "obs": "1 por posição · ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de pé com crivo 2½\"",
+      "quantidade": 1,
+      "preco_unit": 285.0,
+      "total": 285.0,
+      "obs": "Mercado Livre 21/12"
+     },
+     {
+      "item": "Manômetro 0-10 bar",
+      "quantidade": 1,
+      "preco_unit": 45.0,
+      "total": 45.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de alívio 2\" (opcional)",
+      "quantidade": 1,
+      "preco_unit": 895.0,
+      "total": 895.0,
+      "obs": "opcional se fechar registro devagar"
+     }
+    ],
+    "total_R": 14307.0,
+    "total_sem_opcionais_R": 13412.0
+   }
+  },
+  {
+   "nome": "misto",
+   "vento": false,
+   "projeto": {
+    "nome": "teste modelos mistos + setor manual",
+    "protegido": true,
+    "bomba": [
+     450207.06,
+     7780062.71
+    ],
+    "P_alvo": 25,
+    "fixo_por_posicao": false,
+    "catalogo": [
+     {
+      "nome": "Phelps 619 (20.000 L/h, 30 m)",
+      "vazao_m3h": 20.0,
+      "pressao_nominal_mca": 35,
+      "raio_m": 30.0,
+      "preco": 435.0,
+      "ja_tem": 1,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Phelps 9.000 L/h (25 m)",
+      "vazao_m3h": 9.0,
+      "pressao_nominal_mca": 30,
+      "raio_m": 25.0,
+      "preco": 268.89,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Plona KL2500 (42,5 m)",
+      "vazao_m3h": 49.3,
+      "pressao_nominal_mca": 50,
+      "raio_m": 42.5,
+      "preco": 1310.0,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+     },
+     {
+      "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+      "vazao_m3h": 2.259,
+      "pressao_nominal_mca": 30,
+      "raio_m": 15.75,
+      "preco": 25.5,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+      "vazao_m3h": 1.029,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 13.0,
+      "preco": 36.16,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+      "vazao_m3h": 1.738,
+      "pressao_nominal_mca": 40.8,
+      "raio_m": 14.5,
+      "preco": 49.73,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+      "vazao_m3h": 0.809,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 12.0,
+      "preco": 39.9,
+      "ja_tem": 0,
+      "angulo_min": 40,
+      "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+     }
+    ],
+    "canhoes": [
+     {
+      "x": 450034.0,
+      "y": 7780040.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450012.0,
+      "y": 7780074.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450033.0,
+      "y": 7780109.0,
+      "modelo": "Agropolo NY-30 (aspersor 15,75 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450073.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780115.0,
+      "modelo": "Phelps 9.000 L/h (25 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450140.0,
+      "y": 7780081.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450160.0,
+      "y": 7780042.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": false,
+      "ini": 45.0,
+      "larg": 270.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450103.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450062.0,
+      "y": 7780011.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450054.0,
+      "y": 7780076.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450096.0,
+      "y": 7780082.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450119.0,
+      "y": 7780047.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450079.0,
+      "y": 7780045.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     }
+    ]
+   },
+   "esperado": {
+    "canhoes": [
+     {
+      "Q_m3h": 18.051748801771453,
+      "H_mca": 41.919386150519756,
+      "P_mca": 28.513243045197495,
+      "R_m": 28.210762596627788,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.9223194401759063
+     },
+     {
+      "Q_m3h": 17.74031986947471,
+      "H_mca": 42.40103306482126,
+      "P_mca": 27.537908043736927,
+      "R_m": 27.91773143166126,
+      "setor_ini": 255.0,
+      "setor_larg": 180.0,
+      "t_h": 1.954345745510841
+     },
+     {
+      "Q_m3h": 2.8544717681137115,
+      "H_mca": 55.6479255337981,
+      "P_mca": 47.90052759279082,
+      "R_m": 18.12367521383337,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 10.237628808577957
+     },
+     {
+      "Q_m3h": 17.923293138135975,
+      "H_mca": 42.119067540686025,
+      "P_mca": 28.108888230110814,
+      "R_m": 28.09014247658118,
+      "setor_ini": 167.5,
+      "setor_larg": 215.0,
+      "t_h": 2.339152976544593
+     },
+     {
+      "Q_m3h": 10.814564652113308,
+      "H_mca": 50.9463971586224,
+      "P_mca": 43.31659578323654,
+      "R_m": 27.91257659224062,
+      "setor_ini": 162.5,
+      "setor_larg": 180.0,
+      "t_h": 3.2047444795889177
+     },
+     {
+      "Q_m3h": 18.84900798648573,
+      "H_mca": 40.648174601714686,
+      "P_mca": 31.087446431527745,
+      "R_m": 28.95185242470296,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.956369123175481
+     },
+     {
+      "Q_m3h": 19.431199944760394,
+      "H_mca": 39.68518074658769,
+      "P_mca": 33.03750898815993,
+      "R_m": 29.485128830854343,
+      "setor_ini": 45.0,
+      "setor_larg": 270.0,
+      "t_h": 2.985384623775486
+     },
+     {
+      "Q_m3h": 17.453964352855536,
+      "H_mca": 42.83650554681937,
+      "P_mca": 26.65607626769078,
+      "R_m": 27.64647134957771,
+      "setor_ini": 357.5,
+      "setor_larg": 195.0,
+      "t_h": 2.1103283422294843
+     },
+     {
+      "Q_m3h": 18.392765845361282,
+      "H_mca": 41.38236513520975,
+      "P_mca": 29.60071060120024,
+      "R_m": 28.529324084994684,
+      "setor_ini": 347.5,
+      "setor_larg": 180.0,
+      "t_h": 1.9685140409768265
+     },
+     {
+      "Q_m3h": 17.04043649626712,
+      "H_mca": 43.45286832170873,
+      "P_mca": 25.40794164853984,
+      "R_m": 27.251579964047664,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.877352156700445
+     },
+     {
+      "Q_m3h": 18.22653958272214,
+      "H_mca": 41.64538755479161,
+      "P_mca": 29.068090201546987,
+      "R_m": 28.374341485612753,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.9298859675510607
+     },
+     {
+      "Q_m3h": 18.996833931921188,
+      "H_mca": 40.40643274037688,
+      "P_mca": 31.576973700736822,
+      "R_m": 29.087874852239015,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.9625554208688207
+     },
+     {
+      "Q_m3h": 18.617558660030973,
+      "H_mca": 41.02287386902556,
+      "P_mca": 30.32868041522325,
+      "R_m": 28.73802351808964,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 3.946604895947258
+     }
+    ],
+    "trechos": [
+     {
+      "i": 9,
+      "j": 1,
+      "L_m": 42.32685317856738,
+      "L75_m": 42.32685317856738
+     },
+     {
+      "i": 1,
+      "j": 2,
+      "L_m": 42.52175913576483,
+      "L75_m": 42.52175913576483
+     },
+     {
+      "i": 10,
+      "j": 3,
+      "L_m": 41.07097515277668,
+      "L75_m": 0.0
+     },
+     {
+      "i": 11,
+      "j": 4,
+      "L_m": 42.23558925834941,
+      "L75_m": 42.23558925834941
+     },
+     {
+      "i": 6,
+      "j": 5,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 12,
+      "j": 6,
+      "L_m": 41.960606525644984,
+      "L75_m": 41.960606525644984
+     },
+     {
+      "i": 0,
+      "j": 7,
+      "L_m": 53.98621434447926,
+      "L75_m": 53.98621434447926
+     },
+     {
+      "i": 12,
+      "j": 8,
+      "L_m": 41.365202767543636,
+      "L75_m": 0.0
+     },
+     {
+      "i": 13,
+      "j": 9,
+      "L_m": 39.913813398371246,
+      "L75_m": 39.913813398371246
+     },
+     {
+      "i": 13,
+      "j": 10,
+      "L_m": 41.815846278653744,
+      "L75_m": 0.0
+     },
+     {
+      "i": 5,
+      "j": 11,
+      "L_m": 42.23558925834941,
+      "L75_m": 42.23558925834941
+     },
+     {
+      "i": 7,
+      "j": 12,
+      "L_m": 43.36894049893311,
+      "L75_m": 43.36894049893311
+     },
+     {
+      "i": 12,
+      "j": 13,
+      "L_m": 42.052467228451654,
+      "L75_m": 42.052467228451654
+     }
+    ],
+    "metricas": {
+     "cuc": 0.7479442954063416,
+     "du": 0.5625706911087036,
+     "seca": 0.07890875133404482,
+     "fora": 0.051790568977594376
+    },
+    "lamina": {
+     "media_dentro_mm": 44.485713958740234,
+     "max_mm": 83.88995361328125,
+     "soma_total": 703357.125
+    },
+    "cano_50_m": 124.25202419897403,
+    "cano_75_m": 432.5624393525562,
+    "materiais": [
+     {
+      "item": "Canhão Agropolo NY-30 (aspersor 15,75 m)",
+      "quantidade": 1,
+      "preco_unit": 25.5,
+      "total": 25.5,
+      "obs": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+     },
+     {
+      "item": "Canhão Phelps 9.000 L/h (25 m)",
+      "quantidade": 1,
+      "preco_unit": 268.89,
+      "total": 268.89,
+      "obs": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "item": "Cano 75 mm PN40 (barra 6 m)",
+      "quantidade": 73,
+      "preco_unit": 113.0,
+      "total": 8249.0,
+      "obs": "só onde a pressão pede"
+     },
+     {
+      "item": "Redução 75→50 mm",
+      "quantidade": 1,
+      "preco_unit": 15.0,
+      "total": 15.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Hidrante (tê 50 + registro + adaptador)",
+      "quantidade": 13,
+      "preco_unit": 85.0,
+      "total": 1105.0,
+      "obs": "1 por posição · ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de pé com crivo 2½\"",
+      "quantidade": 1,
+      "preco_unit": 285.0,
+      "total": 285.0,
+      "obs": "Mercado Livre 21/12"
+     },
+     {
+      "item": "Manômetro 0-10 bar",
+      "quantidade": 1,
+      "preco_unit": 45.0,
+      "total": 45.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de alívio 2\" (opcional)",
+      "quantidade": 1,
+      "preco_unit": 895.0,
+      "total": 895.0,
+      "obs": "opcional se fechar registro devagar"
+     }
+    ],
+    "total_R": 10888.39,
+    "total_sem_opcionais_R": 9993.39
+   }
+  },
+  {
+   "nome": "3 canhões",
+   "vento": false,
+   "projeto": {
+    "nome": "teste 3 canhões",
+    "protegido": true,
+    "bomba": [
+     450207.06,
+     7780062.71
+    ],
+    "P_alvo": 25,
+    "fixo_por_posicao": false,
+    "catalogo": [
+     {
+      "nome": "Phelps 619 (20.000 L/h, 30 m)",
+      "vazao_m3h": 20.0,
+      "pressao_nominal_mca": 35,
+      "raio_m": 30.0,
+      "preco": 435.0,
+      "ja_tem": 1,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Phelps 9.000 L/h (25 m)",
+      "vazao_m3h": 9.0,
+      "pressao_nominal_mca": 30,
+      "raio_m": 25.0,
+      "preco": 268.89,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+     },
+     {
+      "nome": "Plona KL2500 (42,5 m)",
+      "vazao_m3h": 49.3,
+      "pressao_nominal_mca": 50,
+      "raio_m": 42.5,
+      "preco": 1310.0,
+      "ja_tem": 0,
+      "angulo_min": 180,
+      "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+     },
+     {
+      "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+      "vazao_m3h": 2.259,
+      "pressao_nominal_mca": 30,
+      "raio_m": 15.75,
+      "preco": 25.5,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+      "vazao_m3h": 1.029,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 13.0,
+      "preco": 36.16,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+      "vazao_m3h": 1.738,
+      "pressao_nominal_mca": 40.8,
+      "raio_m": 14.5,
+      "preco": 49.73,
+      "ja_tem": 0,
+      "angulo_min": 360,
+      "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+     },
+     {
+      "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+      "vazao_m3h": 0.809,
+      "pressao_nominal_mca": 30.6,
+      "raio_m": 12.0,
+      "preco": 39.9,
+      "ja_tem": 0,
+      "angulo_min": 40,
+      "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+     }
+    ],
+    "canhoes": [
+     {
+      "x": 450034.0,
+      "y": 7780040.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450012.0,
+      "y": 7780074.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     },
+     {
+      "x": 450033.0,
+      "y": 7780109.0,
+      "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+      "setor_auto": true,
+      "ini": 0.0,
+      "larg": 360.0,
+      "travado": false,
+      "motivo": ""
+     }
+    ]
+   },
+   "esperado": {
+    "canhoes": [
+     {
+      "Q_m3h": 18.245764251563216,
+      "H_mca": 41.615090173670644,
+      "P_mca": 29.129442398316943,
+      "R_m": 28.392294612728424,
+      "setor_ini": 0.0,
+      "setor_larg": 360.0,
+      "t_h": 19.53917808313232
+     },
+     {
+      "Q_m3h": 17.92729877418359,
+      "H_mca": 42.112862411284496,
+      "P_mca": 28.12145361714889,
+      "R_m": 28.093908989496835,
+      "setor_ini": 255.0,
+      "setor_larg": 180.0,
+      "t_h": 9.735244313088307
+     },
+     {
+      "Q_m3h": 17.77030018306005,
+      "H_mca": 42.355030986589824,
+      "P_mca": 27.63106225215561,
+      "R_m": 27.946029670240353,
+      "setor_ini": 220.0,
+      "setor_larg": 180.0,
+      "t_h": 9.718132956485235
+     }
+    ],
+    "trechos": [
+     {
+      "i": 0,
+      "j": 1,
+      "L_m": 183.2708985061383,
+      "L75_m": 183.2708985061383
+     },
+     {
+      "i": 1,
+      "j": 2,
+      "L_m": 42.52175913576483,
+      "L75_m": 42.52175913576483
+     },
+     {
+      "i": 2,
+      "j": 3,
+      "L_m": 42.857496427112956,
+      "L75_m": 42.857496427112956
+     }
+    ],
+    "metricas": {
+     "cuc": -0.5248554944992065,
+     "du": 0.0,
+     "seca": 0.7624733191035219,
+     "fora": 0.05229030176997185
+    },
+    "lamina": {
+     "media_dentro_mm": 44.4857177734375,
+     "max_mm": 414.5500793457031,
+     "soma_total": 703728.0625
+    },
+    "cano_50_m": 0.0,
+    "cano_75_m": 268.6501540690161,
+    "materiais": [
+     {
+      "item": "Cano 75 mm PN40 (barra 6 m)",
+      "quantidade": 45,
+      "preco_unit": 113.0,
+      "total": 5085.0,
+      "obs": "só onde a pressão pede"
+     },
+     {
+      "item": "Redução 75→50 mm",
+      "quantidade": 1,
+      "preco_unit": 15.0,
+      "total": 15.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Hidrante (tê 50 + registro + adaptador)",
+      "quantidade": 3,
+      "preco_unit": 85.0,
+      "total": 255.0,
+      "obs": "1 por posição · ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de pé com crivo 2½\"",
+      "quantidade": 1,
+      "preco_unit": 285.0,
+      "total": 285.0,
+      "obs": "Mercado Livre 21/12"
+     },
+     {
+      "item": "Manômetro 0-10 bar",
+      "quantidade": 1,
+      "preco_unit": 45.0,
+      "total": 45.0,
+      "obs": "ESTIMATIVA"
+     },
+     {
+      "item": "Válvula de alívio 2\" (opcional)",
+      "quantidade": 1,
+      "preco_unit": 895.0,
+      "total": 895.0,
+      "obs": "opcional se fechar registro devagar"
+     }
+    ],
+    "total_R": 6580.0,
+    "total_sem_opcionais_R": 5685.0
+   }
+  }
+ ],
+ "vazio": {
+  "projeto": {
+   "nome": "teste vazio",
+   "protegido": true,
+   "bomba": [
+    450207.06,
+    7780062.71
+   ],
+   "P_alvo": 25,
+   "fixo_por_posicao": false,
+   "catalogo": [
+    {
+     "nome": "Phelps 619 (20.000 L/h, 30 m)",
+     "vazao_m3h": 20.0,
+     "pressao_nominal_mca": 35,
+     "raio_m": 30.0,
+     "preco": 435.0,
+     "ja_tem": 1,
+     "angulo_min": 180,
+     "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+    },
+    {
+     "nome": "Phelps 9.000 L/h (25 m)",
+     "vazao_m3h": 9.0,
+     "pressao_nominal_mca": 30,
+     "raio_m": 25.0,
+     "preco": 268.89,
+     "ja_tem": 0,
+     "angulo_min": 180,
+     "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+    },
+    {
+     "nome": "Plona KL2500 (42,5 m)",
+     "vazao_m3h": 49.3,
+     "pressao_nominal_mca": 50,
+     "raio_m": 42.5,
+     "preco": 1310.0,
+     "ja_tem": 0,
+     "angulo_min": 180,
+     "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+    },
+    {
+     "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+     "vazao_m3h": 2.259,
+     "pressao_nominal_mca": 30,
+     "raio_m": 15.75,
+     "preco": 25.5,
+     "ja_tem": 0,
+     "angulo_min": 360,
+     "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+    },
+    {
+     "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+     "vazao_m3h": 1.029,
+     "pressao_nominal_mca": 30.6,
+     "raio_m": 13.0,
+     "preco": 36.16,
+     "ja_tem": 0,
+     "angulo_min": 360,
+     "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+    },
+    {
+     "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+     "vazao_m3h": 1.738,
+     "pressao_nominal_mca": 40.8,
+     "raio_m": 14.5,
+     "preco": 49.73,
+     "ja_tem": 0,
+     "angulo_min": 360,
+     "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+    },
+    {
+     "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+     "vazao_m3h": 0.809,
+     "pressao_nominal_mca": 30.6,
+     "raio_m": 12.0,
+     "preco": 39.9,
+     "ja_tem": 0,
+     "angulo_min": 40,
+     "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+    }
+   ],
+   "canhoes": []
+  },
+  "metricas": {
+   "cuc": 0.0,
+   "du": 0.0,
+   "seca": 1.0,
+   "fora": 0.0
+  }
+ }
+}

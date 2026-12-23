@@ -87,7 +87,7 @@ pub fn materiais(cfg: &Config, projeto: &Projeto, trechos: &[Trecho]) -> Materia
             "Tripé para canhão",
             n - 1,
             pr.tripe_canhao,
-            "1 por posição (1 já existe – A CONFIRMAR); preço = apoio de eucalipto tratado",
+            "1 por posição (1 já existe, A CONFIRMAR); preço = apoio de eucalipto tratado",
         ));
     }
     let um = u32::from(n > 0);

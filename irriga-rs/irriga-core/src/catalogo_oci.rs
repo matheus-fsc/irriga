@@ -158,7 +158,7 @@ pub fn aspersores(cat: &CatalogoOci) -> Vec<ModeloEmissor> {
             let p = n.def_h;
             let angulo_min = if n.arc >= 360.0 { 360.0 } else { 40.0 };
             out.push(ModeloEmissor {
-                nome: format!("{} — {}", o.name, n.name),
+                nome: format!("{} · {}", o.name, n.name),
                 vazao_m3h: vazao_m3h(n.curve.k, n.curve.x, p),
                 pressao_nominal_mca: p,
                 raio_m: raio_m(n.curve.ra, n.curve.rb, p),

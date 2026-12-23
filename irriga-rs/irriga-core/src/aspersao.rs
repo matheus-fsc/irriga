@@ -39,8 +39,8 @@ impl Arranjo {
 
     pub fn nome(self) -> &'static str {
         match self {
-            Arranjo::MalhaFixa => "Aspersores pequenos – malha fixa",
-            Arranjo::LinhaMovel => "Aspersores pequenos – linha móvel",
+            Arranjo::MalhaFixa => "Aspersores pequenos (malha fixa)",
+            Arranjo::LinhaMovel => "Aspersores pequenos (linha móvel)",
             Arranjo::Misto => "Canhão + aspersores nas bordas",
         }
     }

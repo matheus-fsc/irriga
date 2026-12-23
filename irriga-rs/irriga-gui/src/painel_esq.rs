@@ -29,7 +29,11 @@ pub fn mostrar(ui: &mut Ui, app: &mut App) {
         .id_salt("conteudo_esquerda")
         .show(ui, |ui| {
             ui.label(tema::suave("PROJETO"));
-            ui.heading(format!("{}{}", app.projeto.nome, app.marcador_projeto()));
+            ui.heading(format!(
+                "{}{}",
+                tema::sem_travessao(&app.projeto.nome),
+                app.marcador_projeto()
+            ));
             ui.horizontal(|ui| {
                 if app.projeto.protegido {
                     tema::cadeado(ui);
@@ -413,7 +417,7 @@ fn lista(ui: &mut Ui, app: &mut App) {
                         tema::TEXTO,
                     );
                 let valores = h.map_or_else(
-                    || ["–".into(), "–".into(), "–".into()],
+                    || ["…".into(), "…".into(), "…".into()],
                     |h| {
                         [
                             format!("{:.0}", h.p_mca),

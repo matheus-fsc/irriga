@@ -63,6 +63,8 @@ pub struct App {
     refazer: Vec<Projeto>,
     agrupando: bool,
     grupo_usado: bool,
+    /// faixa "versão alpha" no topo (fechada pelo usuário só nesta sessão)
+    aviso_alpha: bool,
 }
 
 impl App {
@@ -112,6 +114,7 @@ impl App {
             refazer: Vec::new(),
             agrupando: false,
             grupo_usado: false,
+            aviso_alpha: true,
             dados,
         };
         ctx.set_zoom_factor(app.letra);
@@ -718,6 +721,15 @@ impl App {
     pub fn desenhar(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.processar_atalhos(&ctx);
+        if self.aviso_alpha {
+            let faixa = Frame::new()
+                .fill(tema::CARTAO)
+                .inner_margin(Margin::symmetric(16, 5));
+            Panel::top("aviso_alpha")
+                .resizable(false)
+                .frame(faixa)
+                .show(ui, |ui| self.faixa_alpha(ui));
+        }
         let topo = Frame::new()
             .fill(tema::FUNDO)
             .inner_margin(Margin::symmetric(16, 9));
@@ -915,6 +927,32 @@ impl App {
                 t.solicitar(&self.projeto, self.vento, self.revisao);
             }
         }
+    }
+
+    fn faixa_alpha(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new("Versão alpha de testes")
+                    .color(tema::AMARELO)
+                    .size(12.0)
+                    .strong(),
+            );
+            ui.label(
+                RichText::new(
+                    "Ainda em construção, com resultados aproximados. Gostou da ideia? Sinta-se livre para",
+                )
+                .size(12.0),
+            );
+            ui.hyperlink_to(
+                RichText::new("colaborar no projeto").size(12.0),
+                "https://github.com/matheus-fsc/irriga",
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.small_button("Fechar aviso").clicked() {
+                    self.aviso_alpha = false;
+                }
+            });
+        });
     }
 
     fn barra_status(&self, ui: &mut Ui) {

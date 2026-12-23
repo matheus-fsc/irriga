@@ -297,7 +297,7 @@ pub fn projetar_em(
         quantidade: lona.ceil() as u32,
         preco_unit: c.preco_lona_m2,
         obs: format!(
-            "cava {lado_topo:.1} × {lado_topo:.1} m em cima, {lado_fundo:.1} m no fundo, {prof:.1} m de fundura (talude {:.0}:1) · R$ 16,5–22/m²",
+            "cava {lado_topo:.1} × {lado_topo:.1} m em cima, {lado_fundo:.1} m no fundo, {prof:.1} m de fundura (talude {:.0}:1) · R$ 16,5 a 22/m²",
             c.talude_h_v
         ),
     });

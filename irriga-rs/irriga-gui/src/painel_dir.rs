@@ -196,10 +196,10 @@ fn cartao(ui: &mut Ui, largura: f32, titulo: &str, valor: &str, detalhe: &str, c
 
 const DIRECOES: [(f64, &str); 5] = [
     (-1.0, "Livre (o programa escolhe)"),
-    (135.0, "NO–SE (noroeste)"),
-    (45.0, "NE–SO (nordeste)"),
-    (90.0, "N–S"),
-    (0.0, "L–O"),
+    (135.0, "Noroeste a sudeste"),
+    (45.0, "Nordeste a sudoeste"),
+    (90.0, "Norte a sul"),
+    (0.0, "Leste a oeste"),
 ];
 
 fn gotejo(ui: &mut Ui, app: &mut App) {
@@ -353,7 +353,7 @@ fn gotejo(ui: &mut Ui, app: &mut App) {
                 ui.label(format!("{}", i + 1));
                 ui.label(format!("{:.1}", h.vazao_m3h));
                 if grav.is_some() {
-                    ui.label("—");
+                    ui.label("sem bomba");
                 } else {
                     ui.label(format!("{:.0} %", 100.0 * h.rotacao));
                 }
@@ -393,7 +393,7 @@ pub fn compras(ui: &mut Ui, m: &Materiais) {
                     ui.add(
                         Label::new(RichText::new(item.item.replace('→', " > ")).color(cor)).wrap(),
                     )
-                    .on_hover_text(&item.obs);
+                    .on_hover_text(tema::sem_travessao(&item.obs));
                     ui.label(RichText::new(brl(item.total())).color(cor));
                     ui.end_row();
                 }

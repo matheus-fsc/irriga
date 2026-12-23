@@ -52,6 +52,14 @@ pub fn suave(texto: impl Into<String>) -> RichText {
     RichText::new(texto).size(11.5).color(SUAVE)
 }
 
+/// Textos vindos de projetos e catálogos (nome, fonte, observação) sem travessão na tela.
+pub fn sem_travessao(texto: &str) -> String {
+    texto
+        .replace(" – ", ", ")
+        .replace(" — ", ", ")
+        .replace(['–', '—'], "-")
+}
+
 pub fn nivel(valor: f64, bom: f64, aceitavel: f64) -> Color32 {
     if valor >= bom {
         VERDE

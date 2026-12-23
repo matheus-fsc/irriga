@@ -12,8 +12,12 @@ use serde_json::json;
 use edicao::{CanhaoCmd, CatalogoCmd, ProjetoCmd};
 use sistemas::{Aspersores, Comparacao, Gotejo, Gravidade};
 
+const AVISO_ALPHA: &str =
+    "VERSÃO ALPHA de testes, ainda em construção. Os resultados são aproximados.
+Gostou da ideia? Sinta-se livre para colaborar: https://github.com/matheus-fsc/irriga";
+
 #[derive(Parser)]
-#[command(version, about = "Simula a irrigação, compara custos e edita projetos")]
+#[command(version, about = "Simula a irrigação, compara custos e edita projetos", after_help = AVISO_ALPHA)]
 struct Cli {
     #[arg(long, global = true, help = "Emite a resposta em JSON")]
     json: bool,
@@ -260,7 +264,7 @@ fn relatorio_catalogo_oci(arquivo: &Path, json: bool) -> Result<(), String> {
     });
     emitir(json, &resposta, || {
         println!(
-            "{} ({}), licença {} — {} aspersores, {} fitas",
+            "{} ({}), licença {} · {} aspersores, {} fitas",
             cat.brand,
             cat.source,
             cat.license,

@@ -3,8 +3,13 @@
 **Simulador livre para o produtor planejar a própria irrigação, saber quanto ela custa e descobrir se vale a pena antes de comprar.**
 
 [![Licença: GPL v3](https://img.shields.io/badge/licen%C3%A7a-GPLv3-blue.svg)](LICENSE)
-![Versão alpha](https://img.shields.io/badge/vers%C3%A3o-0.1.0--alpha.1-orange.svg)
+![Versão alpha](https://img.shields.io/badge/vers%C3%A3o-0.1.0--alpha.2-orange.svg)
 ![Rust](https://img.shields.io/badge/Rust-interface%20e%20CLI-93450a.svg)
+
+> [!WARNING]
+> **Versão alpha de testes, ainda em construção.** A interface e o programa podem mudar e ter erros, e os resultados são aproximados. Use para estudar e comparar ideias, e confira no campo antes de comprar.
+>
+> Gostou da ideia? **Sinta-se livre para colaborar**: abra uma [issue](https://github.com/matheus-fsc/irriga/issues), teste com o seu terreno ou envie uma melhoria.
 
 ![Aba Canhão: mapa da lavoura com a água por rega, a rede de canos e a lista de compra](docs/imagens/canhao.png)
 
@@ -18,6 +23,7 @@ O irriga parte do que o produtor já tem: o terreno, a água, os equipamentos gu
 - **Aproveitar o que já existe**, descontando da compra os canos e canhões que o produtor já possui.
 - **Comparar sistemas lado a lado**, somando compra, gasolina, trabalho e reposição por safra.
 - **Adequar o projeto ao bolso**, irrigando só uma parte da área ou escolhendo uma opção com compra menor.
+- **Cruzar o terreno com o clima da região**, para estimar quanta água a planta pede e quanto o vento pode desperdiçar.
 - **Simular se compensa**, comparando o custo por safra com a produção que seria perdida sem água.
 
 O produtor decide. Um agente de IA pode fazer as contas e testar alternativas, e um técnico pode abrir o mesmo arquivo e corrigir o que for preciso.
@@ -70,6 +76,20 @@ Coloca os sistemas na mesma tabela. O produtor ajusta preço da gasolina, valor 
 
 *As telas mostram uma lavoura real usada como referência. Os dados dela não fazem parte do repositório: o exemplo que acompanha o programa é um sítio fictício. Imagens de satélite: © Esri, Maxar, Earthstar Geographics.*
 
+## Clima e vento
+
+O programa cruza as normais climatológicas do INMET com o terreno e a cultura:
+
+| Dado | Para que serve |
+|---|---|
+| Temperatura, umidade, insolação e vento | Estimar quanta água a lavoura perde por dia |
+| Chuva | Descontar o que não precisa ser irrigado |
+| Direção do vento predominante | Prever para que lado a água dos canhões é arrastada |
+
+O jato do canhão sobe alto e o vento carrega parte da água. Isso cria uma faixa de deriva: um lado da lavoura recebe menos e parte da água cai fora. Ao marcar **Vento NE** na interface, o mapa é refeito com esse deslocamento. No caso de estudo, a água que cai fora passou de 1,1 % para 2,3 % e a uniformidade caiu de 74 % para 72 %.
+
+Esse cálculo ainda é simples. Ele desloca o alcance em 8 % do raio, sempre com vento nordeste, e não muda com a velocidade do vento. Também não conta a evaporação das gotas no ar. São médias históricas, e não previsão do tempo.
+
 ## Um exemplo: vale a pena?
 
 O primeiro caso de estudo é uma lavoura de milho para silagem de cerca de 1,45 ha, a mesma das telas acima. Resultado com clima pessimista, ciclo de 100 dias, gasolina a R$ 6,50/L, trabalho a R$ 15/h e compra diluída em 5 safras:
@@ -115,7 +135,14 @@ Um pedido típico seria:
 
 > Tenho R$ 5 mil, uma bomba de 7 cv e 28 barras de cano de 50 mm. Trabalho sozinho. Qual sistema cabe no meu orçamento e quanto vou gastar por safra?
 
-O agente simula as opções, compara os custos, grava uma alternativa e explica o resultado. Os números saem do núcleo de cálculo, e não do palpite do modelo de linguagem.
+A divisão do trabalho é esta:
+
+1. **O agente pesquisa** preços e fichas técnicas e anota a fonte e a data de cada valor.
+2. **O programa calcula** pressão, água por área, custos e uma primeira disposição dos equipamentos.
+3. **O agente organiza e faz o ajuste fino**: muda posições, simula de novo, compara e guarda o que melhorou.
+4. **O produtor confere na interface**, corrige o que não combina com a realidade e decide.
+
+A pesquisa de preços depende de o agente ter acesso à internet, porque o programa não busca preços sozinho. Os resultados técnicos saem do núcleo de cálculo, e não do palpite do modelo de linguagem. Ainda assim são **aproximados**, pois dependem de preços, medidas e estimativas de entrada.
 
 Para manter o produtor no controle:
 
@@ -126,13 +153,27 @@ Para manter o produtor no controle:
 
 **Situação atual:** um agente que execute comandos no terminal já consegue usar a CLI com `--json`. O servidor MCP, que vai permitir conectar assistentes compatíveis sem usar o terminal, ainda não foi implementado.
 
+## Como as disposições são escolhidas
+
+| Sistema | Como o programa procura | Onde |
+|---|---|---|
+| Canhões | Testa malhas na borda e no miolo, refina as melhores movendo cada canhão de 4 em 4 m até 1 em 1 m e retira os que não compensam | Script `04_layout.py` |
+| Canos | Liga os pontos pelo menor caminho total e aumenta o diâmetro onde falta pressão | Interface e CLI |
+| Aspersores pequenos | Combina modelo, espaçamento, direção e diâmetro do cano, e depois testa posições da bomba | Interface e CLI |
+| Gotejo | Combina direção das linhas e posição do cano central, e depois testa posições da bomba | Interface e CLI |
+| Reservatório | Procura no relevo o lugar com menor custo por área atendida | Interface e CLI |
+
+A nota dos canhões considera uniformidade, água que cai fora, proteção do córrego e do brejo e número de posições. Na interface, os canhões são posicionados à mão ou pelo agente.
+
+São buscas aproximadas: encontram uma boa disposição, sem garantia de ser a melhor possível. Por isso o ajuste fino faz diferença, e precisa olhar o custo junto. Em um teste no caso de estudo, mover os 13 canhões elevou a uniformidade de 74 % para 80 %, mas a compra subiu de R$ 8.306 para pelo menos R$ 11.046, com os itens opcionais incluídos.
+
 ## Baixar a versão alpha
 
-A versão [v0.1.0-alpha.1](https://github.com/matheus-fsc/irriga/releases/tag/v0.1.0-alpha.1) traz a interface e a CLI para Linux x86_64, junto com um sítio de exemplo fictício.
+A versão [v0.1.0-alpha.2](https://github.com/matheus-fsc/irriga/releases/tag/v0.1.0-alpha.2) traz a interface e a CLI para Linux x86_64, junto com um sítio de exemplo fictício.
 
 ```sh
-tar xzf irriga-v0.1.0-alpha.1-linux-x86_64.tar.gz
-cd irriga-v0.1.0-alpha.1-linux-x86_64
+tar xzf irriga-v0.1.0-alpha.2-linux-x86_64.tar.gz
+cd irriga-v0.1.0-alpha.2-linux-x86_64
 ./irriga-gui
 ```
 
@@ -226,6 +267,8 @@ Antes de comprar, meça a vazão da água na seca, o desnível e a pressão da b
 - [ ] Servidor MCP para agentes de IA
 - [ ] Informar o orçamento e receber as opções que cabem nele
 - [ ] Mostrar na comparação se irrigar compensa frente a não irrigar
+- [ ] Vento com direção e velocidade da região, em vez de valores fixos
+- [ ] Ajuste fino dos canhões dentro da interface, considerando o custo
 - [ ] Calibrar a bomba e o consumo com medições de campo
 - [ ] Preparar os dados de qualquer terreno sem editar arquivos
 - [ ] Versão para Windows

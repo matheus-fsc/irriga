@@ -77,7 +77,7 @@ impl Catalogo {
             for (i, m) in app.projeto.catalogo.iter().enumerate() {
                 if ui
                     .selectable_label(self.selecionado == Some(i), &m.nome)
-                    .on_hover_text(&m.fonte)
+                    .on_hover_text(tema::sem_travessao(&m.fonte))
                     .clicked()
                 {
                     self.selecionado = Some(i);

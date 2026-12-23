@@ -239,7 +239,7 @@ def materiais(proj, tre):
         if comprar:
             itens.append((f"Canhão {nome}", comprar, cat[nome]["preco"], cat[nome].get("fonte", "")))
     if proj["fixo_por_posicao"] and n > 1:
-        itens.append(("Tripé para canhão", n - 1, PR["tripe_canhao"], "1 por posição (1 já existe – A CONFIRMAR)"))
+        itens.append(("Tripé para canhão", n - 1, PR["tripe_canhao"], "1 por posição (1 já existe, A CONFIRMAR)"))
     itens += [
         ("Cano 50 mm rosca (barra 6 m)", b50, M["preco_cano_50_rosca_barra"], f"usa os {EXIST_50} m que já existem"),
         ("Cano 75 mm PN40 (barra 6 m)", b75, T["opcoes"]["75"]["preco_pn40"], "só onde a pressão pede"),
@@ -265,7 +265,7 @@ def projeto_atual():
     except Exception:
         b = nearest_points(corrego, area)[0]; bomba = [b.x, b.y]
     cat = catalogo_padrao()
-    return dict(nome="Atual – 13 posições (Phelps 619)", protegido=True, bomba=bomba,
+    return dict(nome="Atual: 13 posições (Phelps 619)", protegido=True, bomba=bomba,
                 P_alvo=M["pressao_alvo_linha_fixa_mca"], fixo_por_posicao=False, catalogo=cat,
                 canhoes=[dict(x=p["x"], y=p["y"], modelo=cat[0]["nome"], setor_auto=True, ini=p["setor_ini"],
                               larg=p["setor_larg"], travado=False, motivo="") for p in lay["escolhido"]["canhoes"]])

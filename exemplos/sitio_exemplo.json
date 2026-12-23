@@ -1,0 +1,214 @@
+{
+ "nome": "Sítio de exemplo (fictício)",
+ "protegido": true,
+ "bomba": [
+  450207.06,
+  7780062.71
+ ],
+ "P_alvo": 25,
+ "fixo_por_posicao": false,
+ "catalogo": [
+  {
+   "nome": "Phelps 619 (20.000 L/h, 30 m)",
+   "vazao_m3h": 20.0,
+   "pressao_nominal_mca": 35,
+   "raio_m": 30.0,
+   "preco": 435.0,
+   "ja_tem": 1,
+   "angulo_min": 180,
+   "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+  },
+  {
+   "nome": "Phelps 9.000 L/h (25 m)",
+   "vazao_m3h": 9.0,
+   "pressao_nominal_mca": 30,
+   "raio_m": 25.0,
+   "preco": 268.89,
+   "ja_tem": 0,
+   "angulo_min": 180,
+   "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+  },
+  {
+   "nome": "Plona KL2500 (42,5 m)",
+   "vazao_m3h": 49.3,
+   "pressao_nominal_mca": 50,
+   "raio_m": 42.5,
+   "preco": 1310.0,
+   "ja_tem": 0,
+   "angulo_min": 180,
+   "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+  },
+  {
+   "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+   "vazao_m3h": 2.259,
+   "pressao_nominal_mca": 30,
+   "raio_m": 15.75,
+   "preco": 25.5,
+   "ja_tem": 0,
+   "angulo_min": 360,
+   "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+  },
+  {
+   "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+   "vazao_m3h": 1.029,
+   "pressao_nominal_mca": 30.6,
+   "raio_m": 13.0,
+   "preco": 36.16,
+   "ja_tem": 0,
+   "angulo_min": 360,
+   "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+  },
+  {
+   "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+   "vazao_m3h": 1.738,
+   "pressao_nominal_mca": 40.8,
+   "raio_m": 14.5,
+   "preco": 49.73,
+   "ja_tem": 0,
+   "angulo_min": 360,
+   "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+  },
+  {
+   "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+   "vazao_m3h": 0.809,
+   "pressao_nominal_mca": 30.6,
+   "raio_m": 12.0,
+   "preco": 39.9,
+   "ja_tem": 0,
+   "angulo_min": 40,
+   "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+  }
+ ],
+ "canhoes": [
+  {
+   "x": 450034.0,
+   "y": 7780040.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450012.0,
+   "y": 7780074.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450033.0,
+   "y": 7780109.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450073.0,
+   "y": 7780115.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450119.0,
+   "y": 7780115.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450140.0,
+   "y": 7780081.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450160.0,
+   "y": 7780042.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450103.0,
+   "y": 7780011.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450062.0,
+   "y": 7780011.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450054.0,
+   "y": 7780076.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450096.0,
+   "y": 7780082.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450119.0,
+   "y": 7780047.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  },
+  {
+   "x": 450079.0,
+   "y": 7780045.0,
+   "modelo": "Phelps 619 (20.000 L/h, 30 m)",
+   "setor_auto": true,
+   "ini": 0.0,
+   "larg": 360.0,
+   "travado": false,
+   "motivo": ""
+  }
+ ]
+}
