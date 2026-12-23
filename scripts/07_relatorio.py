@@ -39,7 +39,7 @@ def linha_plantio(p):
                       f"**{min(int(c['turno_rega_dias']), 7)} d**, {float(c['m3_dia_descontando_chuva']):.0f} m³/dia" for c in ls)
 
 
-txt = f"""# Projeto de irrigação por aspersão – milho
+txt = f"""# Projeto de irrigação por aspersão – milho (lat {CFG["local"]["lat"]}, lon {CFG["local"]["lon"]})
 
 *Gerado pelos scripts em `scripts/` a partir de `config.yaml`. Valores marcados **ESTIMATIVA** não têm ficha
 de fabricante ou medição; **HIPÓTESE** = dado não informado. Data: 21/12/2026.*

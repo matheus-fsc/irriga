@@ -25,12 +25,12 @@ irriga canhao destravar 1 --projeto sitio.json
 irriga canhao remover 1 --projeto sitio.json
 irriga catalogo remover 'Nelson Big Gun 75 – taper ring 0,70" 24°' --projeto sitio.json
 
-irriga simular --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json --vento --json
-irriga compra --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json
-irriga comparar --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json --cenario pessimista --ciclo 100 --gasolina 6.50 --hora 15 --safras 5
-irriga gotejo --dados testes/dados --projeto ../dados/projetos/atual_13_posicoes.json --espacamento 1.6 --rotacao-max 0.75 --emissor 1 --json
+irriga simular --dados testes/dados --projeto ../exemplos/sitio_exemplo.json --vento --json
+irriga compra --dados testes/dados --projeto ../exemplos/sitio_exemplo.json
+irriga comparar --dados testes/dados --projeto ../exemplos/sitio_exemplo.json --cenario pessimista --ciclo 100 --gasolina 6.50 --hora 15 --safras 5
+irriga gotejo --dados testes/dados --projeto ../exemplos/sitio_exemplo.json --espacamento 1.6 --rotacao-max 0.75 --emissor 1 --json
 
-irriga canhao travar 1 --projeto ../dados/projetos/atual_13_posicoes.json --saida alternativa.json --autor agente
+irriga canhao travar 1 --projeto ../exemplos/sitio_exemplo.json --saida alternativa.json --autor agente
 ```
 
 - `projeto novo` lê `catalogo_canhoes` e `movel.pressao_alvo_linha_fixa_mca` de `config.json`. Use `--dados` para indicar a pasta da configuração. O padrão é a pasta corrente. Escolha um arquivo de saída novo.

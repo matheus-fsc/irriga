@@ -9,7 +9,7 @@ fn dados() -> Dados {
 fn projeto() -> Projeto {
     Projeto::carregar(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dados/projetos/atual_13_posicoes.json"
+        "/../../exemplos/sitio_exemplo.json"
     ))
     .unwrap()
 }

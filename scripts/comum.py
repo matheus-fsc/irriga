@@ -9,11 +9,14 @@ from pathlib import Path
 import yaml
 
 RAIZ = Path(__file__).resolve().parent.parent
-CFG = yaml.safe_load(open(RAIZ / "config.yaml", encoding="utf-8"))
-DADOS = RAIZ / CFG["arquivos"]["pasta_dados"]
-SAIDAS = RAIZ / CFG["arquivos"]["pasta_saidas"]
-DADOS.mkdir(exist_ok=True)
-SAIDAS.mkdir(exist_ok=True)
+# config.yaml tem os dados do sítio e NÃO vai para o git; sem ele vale o exemplo fictício.
+ARQ_CONFIG = Path(os.environ.get("IRRIGA_CONFIG") or
+                  next(p for p in (RAIZ / "config.yaml", RAIZ / "config.exemplo.yaml") if p.exists()))
+CFG = yaml.safe_load(open(ARQ_CONFIG, encoding="utf-8"))
+DADOS = Path(os.environ.get("IRRIGA_DADOS") or RAIZ / CFG["arquivos"]["pasta_dados"])
+SAIDAS = Path(os.environ.get("IRRIGA_SAIDAS") or RAIZ / CFG["arquivos"]["pasta_saidas"])
+DADOS.mkdir(parents=True, exist_ok=True)
+SAIDAS.mkdir(parents=True, exist_ok=True)
 EPSG = CFG["local"]["epsg_utm"]
 G = 9.81
 

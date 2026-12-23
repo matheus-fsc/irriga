@@ -57,7 +57,7 @@ impl Opcoes {
             dados: dados
                 .unwrap_or_else(|| localizar("irriga-rs/testes/dados", "testes/dados", "dados")),
             projeto: projeto.unwrap_or_else(|| {
-                localizar(projeto::ATUAL, projeto::ATUAL, "atual_13_posicoes.json")
+                localizar(projeto::ATUAL, projeto::ATUAL, "sitio_exemplo.json")
             }),
             falso,
             captura,

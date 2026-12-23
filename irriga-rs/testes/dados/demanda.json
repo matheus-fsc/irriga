@@ -1,0 +1,78 @@
+{
+ "turno_rega_dias": 9,
+ "etc_projeto_mm_dia": 3.46,
+ "eficiencia_media": 0.7,
+ "lamina_bruta_mm": 44.48571428571429,
+ "plantio": "02-25",
+ "fases": {
+  "pessimista": [
+   {
+    "fase": "inicial",
+    "inicio": "2027-02-25",
+    "dias": 20,
+    "kc": 0.4,
+    "etc_mm_dia": 1.96,
+    "chuva_ef_mm_dia": 1.96
+   },
+   {
+    "fase": "desenvolvimento",
+    "inicio": "2027-03-17",
+    "dias": 35,
+    "kc": 0.74,
+    "etc_mm_dia": 3.17,
+    "chuva_ef_mm_dia": 1.85
+   },
+   {
+    "fase": "média (floração/enchimento)",
+    "inicio": "2027-04-21",
+    "dias": 40,
+    "kc": 1.11,
+    "etc_mm_dia": 3.89,
+    "chuva_ef_mm_dia": 0.54
+   },
+   {
+    "fase": "final (maturação)",
+    "inicio": "2027-05-31",
+    "dias": 30,
+    "kc": 0.74,
+    "etc_mm_dia": 2.29,
+    "chuva_ef_mm_dia": 0.01
+   }
+  ],
+  "otimista": [
+   {
+    "fase": "inicial",
+    "inicio": "2027-02-25",
+    "dias": 20,
+    "kc": 0.4,
+    "etc_mm_dia": 1.59,
+    "chuva_ef_mm_dia": 1.59
+   },
+   {
+    "fase": "desenvolvimento",
+    "inicio": "2027-03-17",
+    "dias": 35,
+    "kc": 0.74,
+    "etc_mm_dia": 2.49,
+    "chuva_ef_mm_dia": 1.63
+   },
+   {
+    "fase": "média (floração/enchimento)",
+    "inicio": "2027-04-21",
+    "dias": 40,
+    "kc": 1.11,
+    "etc_mm_dia": 2.91,
+    "chuva_ef_mm_dia": 0.54
+   },
+   {
+    "fase": "final (maturação)",
+    "inicio": "2027-05-31",
+    "dias": 30,
+    "kc": 0.74,
+    "etc_mm_dia": 1.6,
+    "chuva_ef_mm_dia": 0.01
+   }
+  ]
+ },
+ "nota_fases": "saidas/calendario_rega.csv (FAO-56, normais INMET). Necessidade líquida do dia = max(0, etc − chuva_ef). Sem eficiência do sistema."
+}

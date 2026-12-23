@@ -1,9 +1,12 @@
 """Exporta, a partir da implementação de referência em Python, o PACOTE DE DADOS e os CASOS DE TESTE
-usados pelo núcleo em Rust (irriga-rs). Rodar sempre que o Python mudar:
+usados pelo núcleo em Rust (irriga-rs):
 
-    .venv/bin/python scripts/exportar_casos_teste.py
+    .venv/bin/python scripts/exportar_casos_teste.py [pasta]
 
-Gera em irriga-rs/testes/:
+Sem argumento grava em dados/local/ (fora do git), porque são os dados do sítio real. Os casos de teste
+versionados usam um sítio FICTÍCIO e são refeitos com scripts/gerar_exemplo.py.
+
+Gera na pasta:
   dados/config.json      – config.yaml inteiro em JSON (o Rust lê só o que precisa)
   dados/geo.json         – lavoura, córrego e brejo em UTM (EPSG 31983), listas de [x, y]
   dados/dem.json         – DEM recortado (transformação afim + valores linha a linha, de cima p/ baixo)
@@ -28,11 +31,11 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import simulador as S  # noqa: E402  (funções de referência: rede, simular, materiais, setor_auto …)
-from comum import (CFG, DADOS, curva_bomba, hazen_williams_J, perdas_succao,  # noqa: E402
+from comum import (CFG, DADOS, SAIDAS, curva_bomba, hazen_williams_J, perdas_succao,  # noqa: E402
                    ponto_operacao_manual)
 
 RAIZ = Path(__file__).resolve().parent.parent
-OUT = RAIZ / "irriga-rs" / "testes"
+OUT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else RAIZ / "dados" / "local"
 (OUT / "dados").mkdir(parents=True, exist_ok=True)
 (OUT / "casos").mkdir(parents=True, exist_ok=True)
 
@@ -61,7 +64,7 @@ with rasterio.open(DADOS / "dem_utm.tif") as r:
         valores=[[round(v, 4) for v in linha] for linha in a]))
 dem = S.demanda
 import csv  # noqa: E402
-_cal = [r for r in csv.DictReader(open(RAIZ / "saidas" / "calendario_rega.csv", encoding="utf-8"))
+_cal = [r for r in csv.DictReader(open(SAIDAS / "calendario_rega.csv", encoding="utf-8"))
         if r["plantio"] == dem.get("plantio_projeto", "02-25")]
 _fases = {}
 for r in _cal:
@@ -78,8 +81,9 @@ gravar("dados/demanda.json", dict(turno_rega_dias=dem["turno_rega_dias"]["base"]
 img, ext = S.satelite_utm()
 Image.fromarray(np.ascontiguousarray(img[::-1])).save(OUT / "dados" / "satelite.png")
 gravar("dados/satelite.json", dict(arquivo="satelite.png", extensao_utm=list(map(float, ext)),
-                                   pixel_m=0.5, nota="linha 0 = norte. Fonte: Esri World Imagery (© Esri, Maxar, "
-                                                     "Earthstar Geographics) – uso não comercial; não redistribuir."))
+                                   pixel_m=0.5, nota=S.ler_json("satelite.json").get(
+                                       "nota", "linha 0 = norte. Fonte: Esri World Imagery (© Esri, Maxar, "
+                                       "Earthstar Geographics) – uso não comercial; não redistribuir.")))
 
 # ------------------------------------------------------------------ hidráulica
 C = CFG["tubos"]["C_hazen"]

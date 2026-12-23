@@ -8,7 +8,7 @@ use std::{
 
 use crate::historico::Historico;
 
-pub const ATUAL: &str = "dados/projetos/atual_13_posicoes.json";
+pub const ATUAL: &str = "exemplos/sitio_exemplo.json";
 
 pub fn abrir(caminho: &Path, cfg: &Config) -> Result<Projeto, String> {
     let ler = || -> Result<Projeto, String> {

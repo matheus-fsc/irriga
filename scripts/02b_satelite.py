@@ -14,12 +14,12 @@ import urllib.request
 import geopandas as gpd
 from PIL import Image
 
-from comum import DADOS, salvar_json
+from comum import DADOS, EPSG, salvar_json
 
 Z = 18
 URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 area = gpd.read_file(DADOS / "geometria.gpkg", layer="area")
-lon0, lat0, lon1, lat1 = area.to_crs(31983).buffer(150).to_crs(4326).total_bounds
+lon0, lat0, lon1, lat1 = area.to_crs(EPSG).buffer(150).to_crs(4326).total_bounds
 
 
 def tile_xy(lon, lat, z):

@@ -8,7 +8,7 @@ fn necessidade_da_safra() {
     let dm = &d.demanda;
     // otimista, ciclo inteiro (125 d): Σ total_fase_m3·eficiência / área  → do CSV: (0+580+1827+918)·0,75/área
     let area = d.geo.lavoura.area();
-    assert!((area - 14_500.0).abs() < 600.0, "área {area}");
+    assert!((area - 15_000.0).abs() < 100.0, "área {area}");
     let mm = dm.necessidade_liquida_mm("otimista", 125);
     let esperado = 0.86 * 35.0 + (2.91 - 0.54) * 40.0 + (1.6 - 0.01) * 30.0;
     perto(mm, esperado, 1e-6, "otimista 125 d");

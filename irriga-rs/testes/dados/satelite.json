@@ -1,0 +1,11 @@
+{
+ "arquivo": "satelite.png",
+ "extensao_utm": [
+  449967.32608351373,
+  450208.32608351373,
+  7779966.99194157,
+  7780162.99194157
+ ],
+ "pixel_m": 0.5,
+ "nota": "linha 0 = norte. Imagem desenhada por scripts/gerar_exemplo.py; não é foto de satélite."
+}

@@ -240,7 +240,10 @@ fn tracado_escolhido_nao_perde_para_os_fixos() {
     let d = dados();
     let proj: irriga_core::Projeto =
         serde_json::from_value(caso("projetos.json")["casos"][0]["projeto"].clone()).unwrap();
-    let op = g::OpcoesGotejo::padrao(&d);
+    let mut op = g::OpcoesGotejo::padrao(&d);
+    // com a bomba fixa a busca (direção × cabeceira) é exaustiva. Com `otimizar_bomba` ela é em duas etapas
+    // (direção primeiro, bomba depois) e pode parar num ótimo local.
+    op.otimizar_bomba = false;
     let melhor = g::projetar(&d, proj.bomba, &op).expect("ótimo");
     for (az, cab) in [(130.0, -1.0), (30.0, 0.5), (170.0, -1.0)] {
         let mut o = op.clone();

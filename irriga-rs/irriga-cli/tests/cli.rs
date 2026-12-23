@@ -14,7 +14,7 @@ const NELSON: &str = concat!(
 const NOME_NELSON: &str = "Nelson Big Gun 75 – taper ring 0,70\" 24°";
 const PROTEGIDO: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../dados/projetos/atual_13_posicoes.json"
+    "/../../exemplos/sitio_exemplo.json"
 );
 
 struct Pasta(PathBuf);
@@ -586,7 +586,11 @@ fn simular_mostra_metricas_e_horas_por_dia() {
     for chave in ["cuc", "du", "seca", "fora"] {
         assert!(r["metricas"][chave].is_number());
     }
-    assert_eq!(r["canhoes"].as_array().unwrap().len(), 13);
+    let projeto: Value = serde_json::from_slice(&fs::read(PROTEGIDO).unwrap()).unwrap();
+    assert_eq!(
+        r["canhoes"].as_array().unwrap().len(),
+        projeto["canhoes"].as_array().unwrap().len()
+    );
     assert!(r["canhoes"][0]["intensidade"]["media_mm_h"].is_number());
     assert!(r["canhoes"][0]["risco_escoamento"].is_string());
     let dias = 9.0;

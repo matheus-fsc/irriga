@@ -19,3 +19,12 @@ irriga-rs/target/
 dados/*.kml
 dados/*.kmz
 dados/adutora_perfil.json
+
+# DADOS DA PROPRIEDADE E DA LAVOURA: nunca vão para o git (o exemplo versionado é fictício)
+config.yaml
+/saidas/
+/dados/*
+!/dados/inmet/
+!/dados/referencias/
+/dados/referencias/*
+!/dados/referencias/LEIA-ME.md

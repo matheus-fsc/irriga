@@ -18,7 +18,7 @@ import xlsx_simples
 
 cl = CFG["clima"]; cu = CFG["cultura"]; so = CFG["solo"]; ir = CFG["irrigacao"]
 area = ler_json("area.json")["area_utm_m2"]
-z_lav = ler_json("relevo.json")["z_mediana"] + 5   # DEM ficou ~6 m abaixo do Google Earth
+z_lav = ler_json("relevo.json")["z_mediana"] + 5   # correção do DEM frente ao Google Earth
 LAT = math.radians(CFG["local"]["lat"])
 DIAS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
