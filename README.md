@@ -76,7 +76,7 @@ Coloca os sistemas na mesma tabela. O produtor ajusta preço da gasolina, valor 
 
 *As telas mostram uma lavoura real usada como referência. Os dados dela não fazem parte do repositório: o exemplo que acompanha o programa é um sítio fictício. Imagens de satélite: © Esri, Maxar, Earthstar Geographics.*
 
-## Clima e vento
+## Clima, sol, solo e vento
 
 O programa cruza as normais climatológicas do INMET com o terreno e a cultura:
 
@@ -84,7 +84,33 @@ O programa cruza as normais climatológicas do INMET com o terreno e a cultura:
 |---|---|
 | Temperatura, umidade, insolação e vento | Estimar quanta água a lavoura perde por dia |
 | Chuva | Descontar o que não precisa ser irrigado |
+| Posição do nascer e do pôr do sol, inclinação do terreno e morros em volta | Corrigir quanto sol a lavoura recebe de fato |
+| Tipo de solo e profundidade da raiz | Estimar quanta água o solo guarda e de quantos em quantos dias regar |
 | Direção do vento predominante | Prever para que lado a água dos canhões é arrastada |
+
+### Sol
+
+O sol não nasce sempre no mesmo ponto: no inverno ele nasce a nordeste e no verão, a sudeste. O programa calcula esse caminho em cada mês e cruza com o relevo, para saber quando os morros fazem sombra e quanto a inclinação da lavoura ganha ou perde de sol. Isso corrige a estimativa de quanta água a planta pede.
+
+O efeito depende do terreno. No caso de estudo, quase plano, o consumo de água de projeto caiu só 0,6 %. Em encostas fortes a diferença é bem maior. Em uma encosta de 15 graus a 20 graus de latitude sul, em junho, o lado virado para o norte recebe cerca de 25 % mais luz direta que um terreno plano, e o virado para o sul, cerca de 32 % menos.
+
+O relevo usado tem resolução de 30 m e cobre 400 m em volta da lavoura, então morros mais distantes ainda não entram. As telas e a tabela de custos deste README foram geradas antes dessa correção.
+
+### Solo e umidade
+
+O tipo de solo pode ser estimado com a ajuda do agente, a partir do que o produtor conta, da região e de tabelas de referência. O agente preenche no `config.yaml` quanta água o solo guarda e com que velocidade ela infiltra. O programa faz a conta:
+
+```text
+água útil no solo = água disponível × profundidade da raiz × fração que a planta usa sem sofrer
+                  = 1,2 mm/cm × 50 cm × 55 %
+                  = 33 mm
+```
+
+Com 33 mm guardados e a planta gastando cerca de 3,5 mm por dia, a rega pode ser feita a cada 9 dias. A velocidade de infiltração serve para avisar quando o canhão joga água mais rápido do que o solo absorve.
+
+Como é estimativa, há um valor pessimista, um base e um otimista. Uma análise de solo ou um teste simples de infiltração melhora bastante o resultado.
+
+### Vento
 
 O jato do canhão sobe alto e o vento carrega parte da água. Isso cria uma faixa de deriva: um lado da lavoura recebe menos e parte da água cai fora. Ao marcar **Vento NE** na interface, o mapa é refeito com esse deslocamento. No caso de estudo, a água que cai fora passou de 1,1 % para 2,3 % e a uniformidade caiu de 74 % para 72 %.
 
@@ -222,6 +248,7 @@ python -m venv .venv
 .venv/bin/python scripts/01_area.py
 .venv/bin/python scripts/02_relevo.py
 .venv/bin/python scripts/02b_satelite.py
+.venv/bin/python scripts/02c_sol.py
 .venv/bin/python scripts/03_demanda.py
 ```
 
@@ -249,6 +276,7 @@ O arquivo `config.yaml` e as pastas `dados/` e `saidas/` são ignorados pelo git
 
 - **Demanda de água:** método FAO-56 com as normais climatológicas do INMET de 1991 a 2020.
 - **Relevo:** Copernicus DEM de 30 m, que serve para a tendência do terreno e pode errar alguns metros.
+- **Sol:** posição calculada pela latitude e pela época do ano, com as equações do FAO-56.
 - **Perdas nos canos:** fórmula de Hazen-Williams. A versão de referência em Python foi conferida com o EPANET.
 - **Equipamentos:** fichas de fabricantes, anúncios e catálogos livres do OpenCADIrrigation.
 - **Preços:** consultas de dezembro de 2026. Faça a cotação na sua região.
@@ -267,6 +295,7 @@ Antes de comprar, meça a vazão da água na seca, o desnível e a pressão da b
 - [ ] Servidor MCP para agentes de IA
 - [ ] Informar o orçamento e receber as opções que cabem nele
 - [ ] Mostrar na comparação se irrigar compensa frente a não irrigar
+- [ ] Mostrar na interface o caminho do sol e a sombra dos morros
 - [ ] Vento com direção e velocidade da região, em vez de valores fixos
 - [ ] Ajuste fino dos canhões dentro da interface, considerando o custo
 - [ ] Calibrar a bomba e o consumo com medições de campo

@@ -21,6 +21,7 @@ cl = CFG["clima"]; cu = CFG["cultura"]; so = CFG["solo"]; ir = CFG["irrigacao"]
 area = ler_json("area.json")["area_utm_m2"]
 z_lav = ler_json("relevo.json")["z_mediana"] + 5   # correção do DEM frente ao Google Earth
 LAT = math.radians(CFG["local"]["lat"])
+SOL = ler_json("sol.json") if (DADOS / "sol.json").exists() else None   # etapa 2c: nascer do sol × relevo
 DIAS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
@@ -52,6 +53,18 @@ def es(T):
     return 0.6108 * math.exp(17.27 * T / (T + 237.3))
 
 
+def fator_sol(rs_ra, m):
+    """Radiação no terreno ÷ no plano: luz direta corrigida pela etapa 2c + difusa (Liu-Jordan/Klein) + refletida.
+    Sem dados/sol.json vale 1 (terreno plano)."""
+    if SOL is None:
+        return 1.0
+    kt = min(max(rs_ra, 0.3), 0.7)
+    fd = 1.390 - 4.027 * kt + 5.531 * kt ** 2 - 3.108 * kt ** 3        # fração difusa mensal
+    b = math.cos(math.radians(SOL["inclinacao_graus"]))
+    return ((1 - fd) * SOL["meses"][m]["fator_direto"] + fd * SOL["ceu_visivel"] * (1 + b) / 2
+            + 0.23 * (1 - b) / 2)
+
+
 def eto_pm(tx, tn, ur, n_h, u10, z, m):
     """Penman-Monteith FAO-56 (eq. 6), dados mensais, G = 0."""
     T = (tx + tn) / 2
@@ -64,7 +77,7 @@ def eto_pm(tx, tn, ur, n_h, u10, z, m):
     Ra, N = ra_n(m)
     Rs = (0.25 + 0.50 * n_h / N) * Ra
     Rso = (0.75 + 2e-5 * z) * Ra
-    Rns = 0.77 * Rs
+    Rns = 0.77 * Rs * fator_sol(Rs / Ra, m)      # a nebulosidade (Rs/Rso) continua a do plano
     sig = 4.903e-9
     Rnl = sig * ((tx + 273.16) ** 4 + (tn + 273.16) ** 4) / 2 * (0.34 - 0.14 * math.sqrt(ea)) \
         * (1.35 * min(Rs / Rso, 1) - 0.35)
@@ -74,7 +87,8 @@ def eto_pm(tx, tn, ur, n_h, u10, z, m):
 
 def eto_hs(tx, tn, m):
     Ra, _ = ra_n(m)
-    return 0.0023 * (tx + tn) / 2 + 0 if False else 0.0023 * ((tx + tn) / 2 + 17.8) * math.sqrt(max(tx - tn, 0)) * Ra * 0.408
+    Ra *= fator_sol(0.16 * math.sqrt(max(tx - tn, 0)), m)              # Rs/Ra de Hargreaves (FAO-56 eq. 50)
+    return 0.0023 * ((tx + tn) / 2 + 17.8) * math.sqrt(max(tx - tn, 0)) * Ra * 0.408
 
 
 cod = cl["estacao_pm"]; nome, z_est = estacao(cod)
@@ -182,7 +196,8 @@ etc_pior = max(r["etc_pico"] for r in resumo_plantios.values())
 ef_p = ir["eficiencia"]["pessimista"]; ef_o = ir["eficiencia"]["otimista"]
 lrn_proj = {c: AD[c] * zr["maxima"] * 100 * p_fator for c in ("pessimista", "base", "otimista")}
 tr_proj = {c: max(1, math.floor(v / etc_proj)) for c, v in lrn_proj.items()}
-res = dict(plantio_projeto=pp, etc_pior_plantio_mm_dia=etc_pior, estacao_pm=f"{nome} ({cod})", estacao_comp=f"{nome2} ({cod2})", z_lavoura=z_lav,
+fs = [fator_sol(0.5, m) for m in range(12)]
+res = dict(fator_sol_mensal=[round(v, 4) for v in fs], plantio_projeto=pp, etc_pior_plantio_mm_dia=etc_pior, estacao_pm=f"{nome} ({cod})", estacao_comp=f"{nome2} ({cod2})", z_lavoura=z_lav,
            etc_projeto_mm_dia=etc_proj, etc_projeto_hs_mm_dia=etc_proj_hs,
            bruta_mm_dia={"otimista": etc_proj / ef_o, "base": etc_proj / ef_p, "pessimista": etc_proj_hs / ef_p},
            m3_dia={"otimista": etc_proj / ef_o / 1000 * area, "base": etc_proj / ef_p / 1000 * area,
