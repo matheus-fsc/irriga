@@ -1,0 +1,388 @@
+{
+ "arquivos": {
+  "kml_original": "",
+  "pasta_dados": "dados",
+  "pasta_saidas": "saidas"
+ },
+ "local": {
+  "lat": -20.08,
+  "lon": -45.48,
+  "epsg_utm": 31983,
+  "area_google_earth_m2": 15000,
+  "perimetro_google_earth_m": 500
+ },
+ "relevo": {
+  "url_dem": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S21_00_W046_00_DEM/Copernicus_DSM_COG_10_S21_00_W046_00_DEM.tif",
+  "margem_m": 400,
+  "resolucao_saida_m": 5,
+  "intervalo_curvas_m": 1,
+  "altura_succao_m": 1.5,
+  "subida_bomba_lavoura_m": 2.0
+ },
+ "clima": {
+  "estacao_pm": "83582",
+  "estacao_comparacao": "83687",
+  "altura_anemometro_m": 10,
+  "direcao_vento_predominante": "NE"
+ },
+ "cultura": {
+  "fases_dias": {
+   "inicial": 20,
+   "desenvolvimento": 35,
+   "media": 40,
+   "final": 30
+  },
+  "kc": {
+   "ini": 0.4,
+   "mid": 1.2,
+   "end": 0.35
+  },
+  "altura_planta_m": 2.0,
+  "espacamento_linhas_m": 0.8,
+  "raiz_efetiva_m": {
+   "inicial": 0.2,
+   "maxima": 0.5
+  },
+  "fator_p": 0.55,
+  "plantios_simulados": [
+   "02-25",
+   "03-15",
+   "05-01",
+   "07-01",
+   "10-15"
+  ],
+  "plantio_projeto": "02-25"
+ },
+ "solo": {
+  "tipo": "argiloso",
+  "agua_disponivel_mm_cm": {
+   "pessimista": 1.0,
+   "base": 1.2,
+   "otimista": 1.5
+  },
+  "vib_mm_h": {
+   "pessimista": 8,
+   "base": 15,
+   "otimista": 30
+  }
+ },
+ "irrigacao": {
+  "eficiencia": {
+   "pessimista": 0.65,
+   "otimista": 0.75
+  },
+  "horas_por_dia": {
+   "pessimista": 6,
+   "base": 8,
+   "otimista": 10
+  }
+ },
+ "aspersor_A": {
+  "nome": "Phelps canhão setorial metal ref. 619",
+  "vazao_m3h": 20.0,
+  "raio_m": 30.0,
+  "pressao_nominal_mca": 35,
+  "pressao_min_mca": 30,
+  "altura_tubo_subida_m": 1.5,
+  "perfil": "triangular",
+  "angulo_minimo_setor": 180,
+  "expoente_raio_pressao": 0.3
+ },
+ "aspersor_B": {
+  "nome": "Agropolo NY-30, bocal 4,0 x 4,6 mm (longo laranja), rosca 1\"",
+  "vazao_m3h": 2.259,
+  "raio_m": 15.75,
+  "pressao_nominal_mca": 30,
+  "pressao_min_mca": 20,
+  "altura_tubo_subida_m": 2.5,
+  "perfil": "triangular",
+  "setorial": false
+ },
+ "alternativas_canhao": {
+  "canhao_45m": {
+   "vazao_m3h": 49.3,
+   "pressao_mca": 50,
+   "raio_m": 42.5,
+   "preco": 1310,
+   "fonte": "Plona KL2500, catálogo oficial; preço Mercado Livre 21/12/2026"
+  }
+ },
+ "layout": {
+  "espacamento_frac_diametro": [
+   0.55,
+   0.65
+  ],
+  "grade_simulacao_m": 1.0,
+  "limiar_seco_frac": 0.5,
+  "vento_desloc_frac_raio": 0.08,
+  "vento_encurta_frac_raio": 0.1,
+  "buffer_corrego_m": 5,
+  "peso_agua_fora": 1.5,
+  "penalidade_posicao_canhao": 0.02,
+  "penalidade_aspersor_B": 0.002,
+  "estrategia": "economica",
+  "penalidade_posicao_economica": 0.03,
+  "canhoes_em_revezamento": 2,
+  "reais_por_ponto_de_nota": 0
+ },
+ "bomba": {
+  "nome": "Buffalo centrífuga 2½\" x 2\" 7 cv gasolina, partida manual",
+  "H0_mca": 56.0,
+  "Qmax_m3h": 36.0,
+  "rendimento": {
+   "pessimista": 0.4,
+   "base": 0.5,
+   "otimista": 0.55
+  },
+  "potencia_motor_cv": 7.0,
+  "perda_altitude_por_300m": 0.035,
+  "fator_continuo": 0.85,
+  "consumo_L_kWh": {
+   "otimista": 0.4,
+   "pessimista": 0.6
+  },
+  "tanque_L": 3.6,
+  "consumo_medido_L_h": 0.5,
+  "npsh_requerido_m": {
+   "otimista": 2.5,
+   "pessimista": 4.0
+  },
+  "temperatura_agua_C": 25
+ },
+ "succao": {
+  "diametro_mm": 72.5,
+  "comprimento_m": 6.0,
+  "K_valvula_pe_crivo": 6.0,
+  "K_curvas": 1.0
+ },
+ "tubos": {
+  "C_hazen": 140,
+  "celeridade_m_s": 350,
+  "opcoes": {
+   "50": {
+    "d_int_mm": 47.0,
+    "preco_pn40": 58.25,
+    "preco_pn60": 80.0,
+    "preco_pn80": 105.0
+   },
+   "75": {
+    "d_int_mm": 71.0,
+    "preco_pn40": 113.0,
+    "preco_pn60": 155.0,
+    "preco_pn80": 197.0
+   },
+   "100": {
+    "d_int_mm": 95.0,
+    "preco_pn40": 340.7,
+    "preco_pn60": 365.0,
+    "preco_pn80": 391.4
+   }
+  },
+  "existentes": {
+   "50": 168
+  },
+  "diametro_ramal_B": "50",
+  "pn_disponiveis": [
+   40,
+   60,
+   80
+  ],
+  "velocidade_alvo_m_s": 1.5,
+  "velocidade_max_m_s": 2.0,
+  "tempo_fechamento_registro_s": 10,
+  "folga_desenho": 1.05
+ },
+ "precos": {
+  "canhao_A_extra": 435.0,
+  "aspersor_B": 25.5,
+  "te_75": 50.0,
+  "te_50": 25.0,
+  "registro_esfera_75": 90.0,
+  "registro_esfera_50": 45.0,
+  "valvula_pe_crivo": 285.0,
+  "filtro_tela": 190.0,
+  "valvula_alivio": 895.0,
+  "tripe_canhao": 60.0,
+  "manometro": 45.0,
+  "adaptador_rosca": 15.0,
+  "haste_B": 35.0,
+  "curva_75": 38.0,
+  "luva_correr_75": 50.0
+ },
+ "movel": {
+  "usar_brejo": true,
+  "cano_50_existente_m": 168,
+  "cano_50_novo_max_m": 120,
+  "variantes_tubo_75_m": [
+   0,
+   48
+  ],
+  "pressao_minima_aceita_mca": 20,
+  "penalidade_posicao": 0.012,
+  "penalidade_metro_cano_novo": 0.0008,
+  "max_linhas": 6,
+  "preco_cano_50_rosca_barra": 50.0,
+  "pressao_alvo_linha_fixa_mca": 25
+ },
+ "catalogo_canhoes": [
+  {
+   "nome": "Phelps 619 (20.000 L/h, 30 m)",
+   "vazao_m3h": 20.0,
+   "pressao_nominal_mca": 35,
+   "raio_m": 30.0,
+   "preco": 435.0,
+   "ja_tem": 1,
+   "angulo_min": 180,
+   "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+  },
+  {
+   "nome": "Phelps 9.000 L/h (25 m)",
+   "vazao_m3h": 9.0,
+   "pressao_nominal_mca": 30,
+   "raio_m": 25.0,
+   "preco": 268.89,
+   "ja_tem": 0,
+   "angulo_min": 180,
+   "fonte": "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"
+  },
+  {
+   "nome": "Plona KL2500 (42,5 m)",
+   "vazao_m3h": 49.3,
+   "pressao_nominal_mca": 50,
+   "raio_m": 42.5,
+   "preco": 1310.0,
+   "ja_tem": 0,
+   "angulo_min": 180,
+   "fonte": "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"
+  },
+  {
+   "nome": "Agropolo NY-30 (aspersor 15,75 m)",
+   "vazao_m3h": 2.259,
+   "pressao_nominal_mca": 30,
+   "raio_m": 15.75,
+   "preco": 25.5,
+   "ja_tem": 0,
+   "angulo_min": 360,
+   "fonte": "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"
+  },
+  {
+   "nome": "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)",
+   "vazao_m3h": 1.029,
+   "pressao_nominal_mca": 30.6,
+   "raio_m": 13.0,
+   "preco": 36.16,
+   "ja_tem": 0,
+   "angulo_min": 360,
+   "fonte": "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"
+  },
+  {
+   "nome": "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)",
+   "vazao_m3h": 1.738,
+   "pressao_nominal_mca": 40.8,
+   "raio_m": 14.5,
+   "preco": 49.73,
+   "ja_tem": 0,
+   "angulo_min": 360,
+   "fonte": "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"
+  },
+  {
+   "nome": "NaanDanJain 427B setorial bocal 3,5 mm (12 m)",
+   "vazao_m3h": 0.809,
+   "pressao_nominal_mca": 30.6,
+   "raio_m": 12.0,
+   "preco": 39.9,
+   "ja_tem": 0,
+   "angulo_min": 40,
+   "fonte": "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"
+  }
+ ],
+ "precos_baixa_pressao": {
+  "mangueira_microperfurada_100m": 75.0,
+  "fita_gotejo_16mm_1000m": 291.0,
+  "fita_gotejo_16mm_2000m": 650.0,
+  "filtro_disco_2pol": 173.0,
+  "valvula_solenoide_2pol_24vac": 360.0,
+  "solenoide_latching_9v": 218.0,
+  "controlador_bateria_4_estacoes": 1749.0,
+  "registro_manual_setor": 45.0,
+  "conector_inicio_linha": 1.5,
+  "mangueira_chata_2pol_50m": 400.0,
+  "tubo_pead_50mm_50m": 890.0,
+  "joelho_50": 12.0,
+  "te_registro_setor": 70.0,
+  "haste_aspersor": 30.0
+ },
+ "catalogo_gotejo": [
+  {
+   "nome": "Fita gotejadora 16 mm 8 mil (1,6 L/h a cada 20 cm)",
+   "vazao_l_h_m": 8.0,
+   "pressao_nominal_mca": 10.0,
+   "expoente_x": 0.5,
+   "pressao_min_mca": 5.0,
+   "pressao_max_mca": 12.0,
+   "d_int_mm": 16.0,
+   "preco_por_m": 0.325,
+   "vida_safras": 2.0,
+   "eficiencia": 0.9,
+   "fonte": "Mercado Livre 21/12/2026 (preço); demais ESTIMATIVA, conferir ficha técnica do fabricante"
+  },
+  {
+   "nome": "Mangueira microperfurada tipo Santeno I",
+   "vazao_l_h_m": 30.0,
+   "pressao_nominal_mca": 8.0,
+   "expoente_x": 0.5,
+   "pressao_min_mca": 4.0,
+   "pressao_max_mca": 15.0,
+   "d_int_mm": 25.0,
+   "preco_por_m": 0.75,
+   "vida_safras": 3.0,
+   "eficiencia": 0.8,
+   "fonte": "Mercado Livre 21/12/2026 (preço); vazão/pressão ESTIMATIVA, conferir catálogo Santeno"
+  }
+ ],
+ "direcao_plantio_graus": 135,
+ "custos": {
+  "preco_gasolina_l": 6.5,
+  "valor_hora_trabalho": 15.0,
+  "safras_horizonte": 5,
+  "horas_por_troca_canhao": 0.5,
+  "horas_por_troca_registro": 0.1,
+  "horas_instalar_recolher_fita_por_ha": 12.0,
+  "ciclo_dias_silagem": 100,
+  "cenario": "pessimista",
+  "filtro_perda_mca": 3.0,
+  "valor_producao_r_m2": 0.0,
+  "perda_sem_irrigar_frac": 0.5,
+  "horas_por_mudanca_linha": 1.0
+ },
+ "gravidade": {
+  "ponta_mangueira_utm": [
+   449650.0,
+   7779900.0
+  ],
+  "vazao_medida_m3h": 1.5,
+  "adutora_trechos": [
+   [
+    400,
+    47.6
+   ],
+   [
+    900,
+    26.2
+   ]
+  ],
+  "d_int_mangueira_mm": 26.2,
+  "preco_mangueira_1pol_100m": 262.0,
+  "preco_lona_m2": 20.0,
+  "talude_h_v": 1.0,
+  "borda_livre_m": 0.3,
+  "fundo_morto_m": 0.2,
+  "ancoragem_m": 0.5,
+  "retro_r_h": 250.0,
+  "retro_m3_h": 15.0,
+  "retro_horas_min": 3.0,
+  "escavacao_manual_m3_dia": 2.0,
+  "saida_reservatorio": 80.0,
+  "folga_volume": 1.15
+ }
+}

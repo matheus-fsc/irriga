@@ -1,6 +1,7 @@
 """ETAPA 3 – Demanda de água do milho (FAO-56).
 
-ETo mensal por Penman-Monteith FAO-56 com as Normais INMET 1991-2020 da estação principal.
+ETo mensal por Penman-Monteith FAO-56 com as Normais INMET 1991-2020 da estação principal
+(clima.estacao_pm no config.yaml).
 Comparação: Hargreaves-Samani com a estação de comparação e a "evapotranspiração
 potencial" publicada pelo INMET.  Correção de temperatura pela altitude da lavoura (−0,6 °C/100 m).
 ETc = Kc × ETo, com Kc em 4 fases (curva FAO-56).  Chuva efetiva: método FAO/AGLW.

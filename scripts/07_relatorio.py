@@ -101,7 +101,7 @@ de fabricante ou medição; **HIPÓTESE** = dado não informado. Data: 21/12/202
 
 ## 3. Calendário de rega e operação
 
-- Demanda de pico (FAO-56, normais INMET 1991-2020; Hargreaves da estação de comparação como pessimista):
+- Demanda de pico (FAO-56, normais INMET 1991-2020 de {dm["estacao_pm"]}; Hargreaves de {dm["estacao_comp"]} como pessimista):
   ETc **{f1(dm['etc_projeto_mm_dia'])} mm/dia** (pessimista {f1(dm['etc_projeto_hs_mm_dia'])}) → **{f0(dm['m3_dia']['otimista'],0)}–{f0(dm['m3_dia']['pessimista'],0)} m³/dia**
   com eficiência 75–65 %.
 - Projeto: rega a cada **{lay['turno_rega_dias']} dias**, lâmina líquida {f0(lay['lamina_liquida_mm'],0)} mm, bruta {f0(lay['lamina_bruta_mm'],0)} mm.

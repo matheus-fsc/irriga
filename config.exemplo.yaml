@@ -1,0 +1,284 @@
+# =====================================================================
+#  PROJETO DE IRRIGAÇÃO POR ASPERSÃO – MILHO – CONFIGURAÇÃO ÚNICA
+#  EXEMPLO com sítio FICTÍCIO. Copie para config.yaml (fora do git) e ajuste ao seu terreno.
+#
+#  Legenda nos comentários:
+#    [INFORMADO]  = dado passado pelo produtor
+#    [FONTE: ...] = dado publicado, com a fonte
+#    [ESTIMATIVA] = valor típico de literatura/mercado, SEM ficha do fabricante
+#    [HIPÓTESE]   = não sabemos; escolhido para simular (há caso otimista e pessimista)
+# =====================================================================
+
+arquivos:
+  kml_original: ""   # caminho do KML com o desenho da lavoura; só é lido, nunca alterado
+  pasta_dados: "dados"
+  pasta_saidas: "saidas"
+
+local:
+  lat: -20.08               # FICTÍCIO: troque pelo seu sítio
+  lon: -45.48
+  epsg_utm: 31983            # SIRGAS 2000 / UTM 23S (longitudes de -48° a -42°)
+  area_google_earth_m2: 15000   # FICTÍCIO
+  perimetro_google_earth_m: 500
+
+relevo:
+  # [FONTE: Copernicus DEM GLO-30, ESA/Airbus, bucket público AWS Open Data]
+  url_dem: "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S21_00_W046_00_DEM/Copernicus_DSM_COG_10_S21_00_W046_00_DEM.tif"
+  margem_m: 400              # recorte em volta da área
+  resolucao_saida_m: 5       # reamostragem bilinear só para desenhar curvas (não cria detalhe real)
+  intervalo_curvas_m: 1
+  altura_succao_m: 1.5
+  subida_bomba_lavoura_m: 2.0
+
+clima:
+  # [FONTE: INMET, Normais Climatológicas 1991-2020, planilhas em dados/inmet/]
+  # estacao_pm: precisa de todos os dados para Penman-Monteith. estacao_comparacao: Hargreaves-Samani.
+  # Troque pelas estações mais próximas do seu sítio.
+  estacao_pm: "83582"          # Bambuí
+  estacao_comparacao: "83687"  # Lavras
+  altura_anemometro_m: 10
+  direcao_vento_predominante: "NE"   # [FONTE: INMET VTDIRPRE; confira a da sua região]
+
+cultura:
+  # [FONTE: FAO-56, Tabelas 11 e 12, milho grão] – duração das fases: cultivar tropical
+  fases_dias: {inicial: 20, desenvolvimento: 35, media: 40, final: 30}   # [ESTIMATIVA p/ a cultivar local]
+  kc: {ini: 0.40, mid: 1.20, end: 0.35}   # Kc_ini 0,40 por regas frequentes no início [ESTIMATIVA]
+  altura_planta_m: 2.0
+  espacamento_linhas_m: 0.80   # valor de exemplo: informe o seu
+  raiz_efetiva_m: {inicial: 0.20, maxima: 0.50}   # [ESTIMATIVA] sistema radicular efetivo do milho
+  fator_p: 0.55                        # [FONTE: FAO-56 Tab. 22, milho] fração da água disponível usável
+  plantios_simulados: ["02-25", "03-15", "05-01", "07-01", "10-15"]
+  plantio_projeto: "02-25"   # valor de exemplo: informe o seu
+
+solo:
+  tipo: "argiloso"   # valor de exemplo: informe o seu
+  # água disponível (mm por cm de solo) – Latossolo/argissolo argiloso [ESTIMATIVA]
+  agua_disponivel_mm_cm: {pessimista: 1.0, base: 1.2, otimista: 1.5}
+  # velocidade de infiltração básica (mm/h) – argila bem estruturada vs. compactada [ESTIMATIVA]
+  vib_mm_h: {pessimista: 8, base: 15, otimista: 30}
+
+irrigacao:
+  eficiencia: {pessimista: 0.65, otimista: 0.75}   # [ENUNCIADO] 65-75 %
+  horas_por_dia: {pessimista: 6, base: 8, otimista: 10}   # [HIPÓTESE] não informado
+
+aspersor_A:   # canhão já comprado
+  nome: "Phelps canhão setorial metal ref. 619"   # valor de exemplo: informe o seu
+  vazao_m3h: 20.0   # valor de exemplo: informe o seu
+  raio_m: 30.0   # valor de exemplo: informe o seu
+  pressao_nominal_mca: 35   # [ESTIMATIVA] ficha do fabricante não encontrada (faixa 30-45)
+  pressao_min_mca: 30       # [ESTIMATIVA] abaixo disso o jato quebra mal e o raio cai
+  altura_tubo_subida_m: 1.5 # [ESTIMATIVA] tripé/haste do canhão
+  perfil: "triangular"      # [ESTIMATIVA] forma da lâmina x distância (triangular | eliptico)
+  angulo_minimo_setor: 180  # setores menores concentram água (intensidade alta em solo argiloso)
+  # raio cai com a pressão: R = Rnom·(P/Pnom)^0,3 [ESTIMATIVA pela tendência do catálogo oficial Plona KS1500:
+  #   bocal 16x5: 2,5/3,5/4,5 bar → 28/31/34 m]
+  expoente_raio_pressao: 0.3
+
+aspersor_B:   # ainda não comprado – o projeto diz quantos
+  nome: "Agropolo NY-30, bocal 4,0 x 4,6 mm (longo laranja), rosca 1\""
+  # [FONTE: tabela oficial Agropolo NY-30, agropolo.com.br/ny-30, consultada 21/12/2026]
+  #   25 mca → 2,085 m³/h, diâmetro 31,0 m | 30 mca → 2,259 m³/h, diâmetro 31,5 m | 35 mca → 2,328 m³/h, 32,0 m
+  vazao_m3h: 2.259
+  raio_m: 15.75
+  pressao_nominal_mca: 30
+  pressao_min_mca: 20
+  altura_tubo_subida_m: 2.5   # haste acima do milho (planta chega a ~2 m)
+  perfil: "triangular"        # [ESTIMATIVA] forma da lâmina x distância
+  setorial: false             # NY-30 é de círculo cheio
+
+alternativas_canhao:
+  # [FONTE: catálogo oficial Plona KL2500, plona.com.br, consultado 21/12/2026] – bocal de anel
+  #   raio 40,5 m exige 41,8 m³/h a 5 bar (50 mca); raio 42,5 m exige 49,3 m³/h a 50 mca (bocal cônico 24 mm)
+  canhao_45m: {vazao_m3h: 49.3, pressao_mca: 50, raio_m: 42.5, preco: 1310,
+               fonte: "Plona KL2500, catálogo oficial; preço Mercado Livre 21/12/2026"}
+  # [FONTE: catálogo oficial Plona KS1500] referência de canhão parecido com o Phelps 619:
+  #   bocal 16x5 cônico: 3,5 bar → 19,2 m³/h, raio 32 m  (apoia a ESTIMATIVA de ~35 mca para o Phelps)
+
+layout:
+  espacamento_frac_diametro: [0.55, 0.65]   # [ENUNCIADO] 55-65 % do diâmetro molhado
+  grade_simulacao_m: 1.0
+  limiar_seco_frac: 0.5        # célula com menos de 50 % da lâmina média = "seca"
+  # vento [ESTIMATIVA]: INMET 1,6-2,0 m/s a 10 m (≈1,2-1,5 m/s a 2 m). Modelo simples:
+  # padrão empurrado a favor do vento e raio encurtado contra o vento.
+  vento_desloc_frac_raio: 0.08
+  vento_encurta_frac_raio: 0.10
+  buffer_corrego_m: 5          # zona sensível: água que cai no córrego
+  peso_agua_fora: 1.5          # peso da água perdida fora da área na otimização
+  penalidade_posicao_canhao: 0.02
+  penalidade_aspersor_B: 0.002
+  estrategia: "economica"
+  penalidade_posicao_economica: 0.03   # cada posição = uma troca a mais por rega
+  canhoes_em_revezamento: 2            # 1 já existe + 1 a comprar
+  # quanto vale 1 ponto da nota (≈ 1 ponto percentual de CUC = 0,01) em reais – usado para pôr o
+  # custo do tubo na mesma régua da uniformidade. [HIPÓTESE de projeto: 0,01 de CUC ≈ R$ 300]
+  reais_por_ponto_de_nota: 0   # 0 = não põe o custo do tubo na nota (rede fixa só como projeto futuro)
+
+bomba:
+  nome: "Buffalo centrífuga 2½\" x 2\" 7 cv gasolina, partida manual"   # valor de exemplo: informe o seu
+  # [ESTIMATIVA] curva oficial não encontrada; 56 mca / 36 m³/h são os máximos anunciados
+  # (os mesmos números aparecem no anúncio da B4T 716, de outra marca – conferir com a Buffalo)
+  H0_mca: 56.0
+  Qmax_m3h: 36.0
+  rendimento: {pessimista: 0.40, base: 0.50, otimista: 0.55}   # [ESTIMATIVA] bomba pequena
+  potencia_motor_cv: 7.0   # valor de exemplo: informe o seu
+  perda_altitude_por_300m: 0.035  # [ESTIMATIVA] motor a gasolina aspirado perde ~3,5 % a cada 300 m
+  fator_continuo: 0.85            # [ESTIMATIVA] uso contínuo ≈ 85 % da potência máxima
+  consumo_L_kWh: {otimista: 0.40, pessimista: 0.60}   # [ESTIMATIVA] motor 4T pequeno
+  tanque_L: 3.6                   # [ESTIMATIVA] tanque típico de motor 7 cv – conferir no manual
+  consumo_medido_L_h: 0.5
+  npsh_requerido_m: {otimista: 2.5, pessimista: 4.0}   # [ESTIMATIVA]
+  temperatura_agua_C: 25
+
+succao:
+  diametro_mm: 72.5     # PVC 75 mm (2½" da bomba) – diâmetro interno [ESTIMATIVA]
+  comprimento_m: 6.0    # [HIPÓTESE]
+  K_valvula_pe_crivo: 6.0   # [ESTIMATIVA] válvula de pé com crivo
+  K_curvas: 1.0
+
+tubos:
+  C_hazen: 140          # PVC novo [FONTE: valor clássico de Hazen-Williams p/ PVC]
+  celeridade_m_s: 350   # PVC, para golpe de aríete [ESTIMATIVA]
+  # Diâmetros INTERNOS aproximados de PVC irrigação (NBR 14312) [ESTIMATIVA – conferir catálogo]
+  # Preço por barra de 6 m: Mercado Livre, 21/12/2026 (PN40); PN60 = ESTIMATIVA entre PN40 e PN80
+  opcoes:
+    "50":  {d_int_mm: 47.0, preco_pn40: 58.25, preco_pn60: 80.0, preco_pn80: 105.0}
+    "75":  {d_int_mm: 71.0, preco_pn40: 113.0, preco_pn60: 155.0, preco_pn80: 197.0}
+    "100": {d_int_mm: 95.0, preco_pn40: 340.7, preco_pn60: 365.0, preco_pn80: 391.4}
+  existentes: {"50": 168}   # valor de exemplo: informe o seu
+  diametro_ramal_B: "50"
+  pn_disponiveis: [40, 60, 80]   # classes de PVC irrigação (mca)
+  velocidade_alvo_m_s: 1.5
+  velocidade_max_m_s: 2.0
+  tempo_fechamento_registro_s: 10   # fechar devagar! (golpe)
+  folga_desenho: 1.05               # +5 % no comprimento (curvas, sobras)
+
+precos:   # R$ – Mercado Livre, consultado em 21/12/2026 (preço à vista do anúncio; COTAR NA REGIÃO)
+  canhao_A_extra: 435.0       # Phelps canhão setorial metal 20.000 L/h 30 m
+  aspersor_B: 25.5            # Agropolo NY-30 – kit 10 un R$ 255
+  te_75: 50.0                 # tê soldável LF 75 (R$ 43,91-56,94)
+  te_50: 25.0                 # [ESTIMATIVA]
+  registro_esfera_75: 90.0    # R$ 75,90-122,80
+  registro_esfera_50: 45.0    # [ESTIMATIVA]
+  valvula_pe_crivo: 285.0     # 2½" tipo cebola, R$ 268,97-313,01
+  filtro_tela: 190.0          # 2", R$ 175-288
+  valvula_alivio: 895.0       # Baccara 2" by-pass, R$ 894,90-1.271 (opcional, recomendada)
+  tripe_canhao: 60.0   # valor de exemplo: informe o seu
+  manometro: 45.0             # [ESTIMATIVA]
+  adaptador_rosca: 15.0       # [ESTIMATIVA] adaptador soldável x rosca / redução
+  haste_B: 35.0               # [ESTIMATIVA] tubo de subida + tripé simples
+  curva_75: 38.0              # curva 90° 75 mm, R$ 37,75
+  luva_correr_75: 50.0        # R$ 49-53
+
+movel:   # valor de exemplo: informe o seu
+  usar_brejo: true   # valor de exemplo: informe o seu
+  cano_50_existente_m: 168   # valor de exemplo: informe o seu
+  cano_50_novo_max_m: 120          # quanto cano 50 mm a mais o otimizador pode propor
+  variantes_tubo_75_m: [0, 48]     # 0 = só 50 mm; 48 = 8 barras de 75 mm na saída de cada bomba
+  pressao_minima_aceita_mca: 20    # abaixo disso o canhão "quebra" o jato [ESTIMATIVA]
+  penalidade_posicao: 0.012        # cada posição = levar o canhão + abrir/fechar registro
+  penalidade_metro_cano_novo: 0.0008   # ≈ R$ 13/m de 50 mm novo na régua da nota
+  max_linhas: 6
+  preco_cano_50_rosca_barra: 50.0   # valor de exemplo: informe o seu
+  pressao_alvo_linha_fixa_mca: 25  # ≈ raio 27,5 m (o layout supôs 28 m) [ESTIMATIVA]
+
+# Catálogo de canhões/aspersores do simulador (editável também dentro do simulador).
+# ja_tem = quantos o produtor já possui.  angulo_min 360 = aspersor de giro completo (não setorial).
+catalogo_canhoes:
+  - {nome: "Phelps 619 (20.000 L/h, 30 m)", vazao_m3h: 20.0, pressao_nominal_mca: 35, raio_m: 30.0, preco: 435.0, ja_tem: 1, angulo_min: 180,
+     fonte: "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"}
+  - {nome: "Phelps 9.000 L/h (25 m)", vazao_m3h: 9.0, pressao_nominal_mca: 30, raio_m: 25.0, preco: 268.89, ja_tem: 0, angulo_min: 180,
+     fonte: "vazão/raio: anúncio Mercado Livre; pressão nominal ESTIMATIVA; preço ML 21/12/2026"}
+  - {nome: "Plona KL2500 (42,5 m)", vazao_m3h: 49.3, pressao_nominal_mca: 50, raio_m: 42.5, preco: 1310.0, ja_tem: 0, angulo_min: 180,
+     fonte: "catálogo oficial Plona; preço ML 21/12/2026; exige bomba bem maior"}
+  - {nome: "Agropolo NY-30 (aspersor 15,75 m)", vazao_m3h: 2.259, pressao_nominal_mca: 30, raio_m: 15.75, preco: 25.5, ja_tem: 0, angulo_min: 360,
+     fonte: "tabela oficial agropolo.com.br/ny-30 (bocal 4,0x4,6); preço ML 21/12/2026"}
+  # Aspersores pequenos (modelo misto). Desempenho: ficha NaanDanJain via catálogo CC0 OpenCADIrrigation
+  # (catalogos/naandanjain.oci.cat; ler com `irriga catalogo-oci`). Preço: varejo 21/12/2026, sem haste/tripé.
+  - {nome: "NaanDanJain 5022 bocal 4,0 mm (1/2\", 13 m)", vazao_m3h: 1.029, pressao_nominal_mca: 30.6, raio_m: 13.0, preco: 36.16, ja_tem: 0, angulo_min: 360,
+     fonte: "ficha 5022 SD (07/2022) via catalogos/naandanjain.oci.cat; preço Mercado Livre MLB-3845966558 21/12/2026"}
+  - {nome: "NaanDanJain 5035 bocal 4,0x2,5 mm (3/4\", 14,5 m)", vazao_m3h: 1.738, pressao_nominal_mca: 40.8, raio_m: 14.5, preco: 49.73, ja_tem: 0, angulo_min: 360,
+     fonte: "ficha 5035 (10/2010) via catalogos/naandanjain.oci.cat; preço Amazon.com.br B0CSPNMRDW 21/12/2026"}
+  - {nome: "NaanDanJain 427B setorial bocal 3,5 mm (12 m)", vazao_m3h: 0.809, pressao_nominal_mca: 30.6, raio_m: 12.0, preco: 39.90, ja_tem: 0, angulo_min: 40,
+     fonte: "catálogo IrriStand NaanDanJain (08/2011) via catalogos/naandanjain.oci.cat; preço ferpam.com.br 21/12/2026"}
+
+# ---------------------------------------------------------------------------------------------------------
+# Baixa pressão / setorização – preços consultados no Mercado Livre em 21/12/2026 (à vista, frete grátis,
+# variam com promoção). [FONTE: lista.mercadolivre.com.br, buscas indicadas em cada item]
+precos_baixa_pressao:
+  mangueira_microperfurada_100m: 75.0    # Santeno I / "tripa" 100 m: R$ 70–78 (busca "mangueira perfurada irrigacao")
+  fita_gotejo_16mm_1000m: 291.0           # Irrigafort 1000 m (oferta); 2000 m: R$ 647–660 (busca "fita gotejadora 16mm rolo")
+  fita_gotejo_16mm_2000m: 650.0
+  filtro_disco_2pol: 173.0                # R$ 109–225 (Azud 130 µm R$ 173; busca "filtro disco 2 polegadas")
+  valvula_solenoide_2pol_24vac: 360.0     # R$ 349–590 (Baccara R$ 360; precisa de rede elétrica/controlador 24 V)
+  solenoide_latching_9v: 218.0            # para válvula a bateria (Rain Bird)
+  controlador_bateria_4_estacoes: 1749.0  # Rain Bird WPX/ESP 4 est. 9 V; 2 est.: R$ 1.318; 1 est.: R$ 817
+  registro_manual_setor: 45.0             # = precos.registro_esfera_50 (alternativa manual por setor)
+  conector_inicio_linha: 1.5              # [ESTIMATIVA] conector/start da fita no cano principal
+  mangueira_chata_2pol_50m: 400.0         # Mercado Livre 21/12/2026: lay-flat azul 2" 50 m ~R$ 399,99 (BJB); Buffalo R$ 455 (MadeiraMadeira) – 4 bar
+  tubo_pead_50mm_50m: 890.0               # Mercado Livre 21/12/2026: PEAD 50 mm rolo 50 m R$ 889,90 (CLA Mangueiras)
+  joelho_50: 12.0                         # [ESTIMATIVA] joelho/curva 50 mm em cada dobra da cabeceira
+  te_registro_setor: 70.0                 # [ESTIMATIVA] tê 50 + registro esfera 50 + adaptadores por setor
+  haste_aspersor: 30.0                    # [ESTIMATIVA] tubo de subida ~2,5 m (acima do milho) + estaca/tripé; anúncio não encontrado
+
+# Emissores lineares (gotejo / mangueira perfurada). q = q_nom·(P/P_nom)^x
+catalogo_gotejo:
+  - nome: "Fita gotejadora 16 mm 8 mil (1,6 L/h a cada 20 cm)"
+    vazao_l_h_m: 8.0            # [ESTIMATIVA] 1,6 L/h por gotejador a cada 0,20 m (anúncio Zanagro "10x10 8mil 1,6 l/h")
+    pressao_nominal_mca: 10.0   # [ESTIMATIVA] fita de parede fina trabalha ~0,5–1,0 bar
+    expoente_x: 0.5             # [ESTIMATIVA] gotejador não compensante
+    pressao_min_mca: 5.0
+    pressao_max_mca: 12.0
+    d_int_mm: 16.0
+    preco_por_m: 0.325          # [FONTE] Mercado Livre 21/12: rolo 2000 m ≈ R$ 650
+    vida_safras: 2.0            # [ESTIMATIVA] parede 8 mil: 1–3 safras se recolhida com cuidado
+    eficiencia: 0.90            # [ESTIMATIVA] FAO / literatura de gotejo
+    fonte: "Mercado Livre 21/12/2026 (preço); demais ESTIMATIVA, conferir ficha técnica do fabricante"
+  - nome: "Mangueira microperfurada tipo Santeno I"
+    vazao_l_h_m: 30.0           # [ESTIMATIVA – conferir catálogo Santeno] 
+    pressao_nominal_mca: 8.0    # [ESTIMATIVA]
+    expoente_x: 0.5
+    pressao_min_mca: 4.0
+    pressao_max_mca: 15.0
+    d_int_mm: 25.0              # [ESTIMATIVA]
+    preco_por_m: 0.75           # [FONTE] Mercado Livre 21/12: 100 m ≈ R$ 75
+    vida_safras: 3.0            # [ESTIMATIVA]
+    eficiencia: 0.80            # [ESTIMATIVA] jato baixo, molha faixa
+    fonte: "Mercado Livre 21/12/2026 (preço); vazão/pressão ESTIMATIVA, conferir catálogo Santeno"
+
+# Premissas de custo para comparar sistemas (o produtor deve ajustar)
+# direção das fileiras do plantio (graus; 0 = leste, anti-horário; 135 = noroeste–sudeste). A fita de gotejo
+direcao_plantio_graus: 135
+
+custos:
+  preco_gasolina_l: 6.5          # [ESTIMATIVA] conferir no posto local
+  valor_hora_trabalho: 15.0      # [ESTIMATIVA] ~diária rural / 8 h; 0 = não contar o trabalho da família
+  safras_horizonte: 5            # comparar a compra diluída em 5 safras
+  horas_por_troca_canhao: 0.5   # valor de exemplo: informe o seu
+  horas_por_troca_registro: 0.1  # virar um registro de setor
+  horas_instalar_recolher_fita_por_ha: 12.0   # [ESTIMATIVA] estender e recolher a fita na safra
+  ciclo_dias_silagem: 100        # milho silagem colhido ~1/2–2/3 da linha do leite
+  cenario: "pessimista"          # dimensiona pelo pior caso
+  filtro_perda_mca: 3.0          # [ESTIMATIVA] filtro de disco limpo/sujo médio
+  valor_producao_r_m2: 0.0       # [INFORMAR] R$/m² por safra (ex.: 45 t/ha × R$ 0,30/kg ≈ 1,35); 0 = ignora
+  perda_sem_irrigar_frac: 0.5    # [ESTIMATIVA] fração da produção perdida onde não se irriga
+  horas_por_mudanca_linha: 1.0   # [ESTIMATIVA] 1 pessoa muda uma linha de ~15 aspersores pequenos + canos (otimista 0,5; pessimista 1,5)
+
+# Modo GRAVIDADE: a mangueira da captação alta enche um reservatório escavado (lona) perto da lavoura e a
+# água desce por gravidade até a fita (sem bomba). O reservatório é posto no mapa (projeto.reservatorio).
+gravidade:
+  ponta_mangueira_utm: [449650.0, 7779900.0]   # FICTÍCIO
+  vazao_medida_m3h: 1.5           # FICTÍCIO: encha um balde e marque o tempo
+  adutora_trechos: [[400, 47.6], [900, 26.2]]   # FICTÍCIO: comprimento (m) e diâmetro interno (mm) de cada trecho
+  d_int_mangueira_mm: 26.2        # [ESTIMATIVA] extensão até o reservatório em mangueira PE 1"
+  preco_mangueira_1pol_100m: 262.0   # Mercado Livre 22/12/2026: mangueira preta 1" PEAD rolo 100 m R$ 261,80 (DENSEN)
+  preco_lona_m2: 20.0             # geomembrana PEAD 0,5 mm: R$ 16,50–21,90/m² em peças grandes (Magalu/ML 22/12/2026)
+  talude_h_v: 1.0                 # [ESTIMATIVA] parede da cava em argila: 1 horizontal : 1 vertical
+  borda_livre_m: 0.3              # [ESTIMATIVA] folga acima da água
+  fundo_morto_m: 0.2              # [ESTIMATIVA] água abaixo da saída (lodo)
+  ancoragem_m: 0.5                # [ESTIMATIVA] lona enterrada em vala em volta da borda
+  retro_r_h: 250.0                # [ESTIMATIVA] retroescavadeira com operador: R$ 180–450/h (Monitor do Mercado, 2026) – COTAR NA REGIÃO
+  retro_m3_h: 15.0                # [ESTIMATIVA] produção em argila
+  retro_horas_min: 3.0            # [ESTIMATIVA] mínimo cobrado (deslocamento)
+  escavacao_manual_m3_dia: 2.0    # [ESTIMATIVA] 1 pessoa com enxadão e pá
+  saida_reservatorio: 80.0        # [ESTIMATIVA] saída em sifão (tubo 50 mm sobre a borda) + registro geral
+  folga_volume: 1.15              # [ESTIMATIVA] +15 % (evaporação, dia de vento, atraso na rega)
